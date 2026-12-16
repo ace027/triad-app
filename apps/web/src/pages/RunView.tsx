@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import type { AgentRun, Persona, RunEvent } from "@agenthub/shared";
-import { api, ApiError } from "../api.ts";
+import type { AgentRun, Approval, Persona, RunEvent } from "@agenthub/shared";
+import { api, ApiError, errorDetail } from "../api.ts";
+import { ApprovalCard } from "../components/ApprovalCard.tsx";
 import { openRunStream } from "../ws.ts";
 import { LogStream } from "../components/LogStream.tsx";
 import { RunDiff } from "../components/RunDiff.tsx";
@@ -16,12 +17,16 @@ export function RunView() {
   const [reconnecting, setReconnecting] = useState(false);
   const [personaName, setPersonaName] = useState("");
   const [queuePosition, setQueuePosition] = useState<number | null>(null);
+  const [approval, setApproval] = useState<Approval | null>(null);
+  const [requesting, setRequesting] = useState(false);
+  const [mergeError, setMergeError] = useState("");
 
   useEffect(() => {
     if (!id) return;
     let stream: { close(): void } | undefined;
     let live = true;
     setRun(null);
+    setApproval(null);
     setEvents([]);
     setReconnecting(false);
     api<AgentRun>(`/api/runs/${id}`)
@@ -73,6 +78,18 @@ export function RunView() {
     const t = setInterval(load, 3000);
     return () => clearInterval(t);
   }, [id, status]);
+
+  async function requestMerge() {
+    setMergeError("");
+    setRequesting(true);
+    try {
+      setApproval(await api<Approval>(`/api/runs/${id}/merge-request`, { method: "POST" }));
+    } catch (e) {
+      setMergeError(errorDetail(e) || "Could not request merge");
+    } finally {
+      setRequesting(false);
+    }
+  }
 
   async function cancel() {
     if (!window.confirm("Cancel this run? The agent process will be stopped.")) return;
@@ -143,6 +160,26 @@ export function RunView() {
       </header>
       <LogStream events={events} />
       {!active && run.branch && <RunDiff runId={run.id} />}
+      {run.status === "succeeded" && run.branch && (
+        <section className="mt-6 space-y-3">
+          {approval ? (
+            <ApprovalCard approval={approval} />
+          ) : (
+            <button
+              onClick={requestMerge}
+              disabled={requesting}
+              className="min-h-11 rounded bg-sky-600 px-4 font-medium hover:bg-sky-500 disabled:opacity-60"
+            >
+              {requesting ? "Requesting…" : "Request merge"}
+            </button>
+          )}
+          {mergeError && (
+            <p role="alert" className="text-sm text-red-400">
+              {mergeError}
+            </p>
+          )}
+        </section>
+      )}
     </>
   );
 }

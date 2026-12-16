@@ -4,6 +4,7 @@ import type { Project } from "@agenthub/shared";
 import { api, ApiError } from "../api.ts";
 import { StartRunForm } from "../components/StartRunForm.tsx";
 import { RunList } from "../components/RunList.tsx";
+import { ChatView } from "../components/ChatView.tsx";
 
 const field = "min-h-11 w-full rounded border border-slate-700 bg-slate-900 px-3";
 
@@ -17,6 +18,7 @@ export function ProjectDetail() {
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<"overview" | "chat">("overview");
 
   function load(p: Project) {
     setProject(p);
@@ -76,6 +78,35 @@ export function ProjectDetail() {
       <Link to="/" className="mb-4 inline-flex min-h-11 items-center text-sm text-sky-400 hover:underline">
         ← Projects
       </Link>
+      <div role="tablist" aria-label="Project sections" className="mb-4 flex gap-1 border-b border-slate-800">
+        {(["overview", "chat"] as const).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            id={`tab-${t}`}
+            aria-selected={tab === t}
+            aria-controls={`panel-${t}`}
+            tabIndex={tab === t ? 0 : -1}
+            onClick={() => setTab(t)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                const n = t === "overview" ? "chat" : "overview";
+                setTab(n);
+                document.getElementById(`tab-${n}`)?.focus();
+              }
+            }}
+            className={`min-h-11 px-4 text-sm ${tab === t ? "border-b-2 border-sky-400 text-sky-400" : "text-slate-300 hover:bg-slate-800"}`}
+          >
+            {t === "overview" ? "Overview" : "Chat"}
+          </button>
+        ))}
+      </div>
+      {tab === "chat" && (
+        <div role="tabpanel" id="panel-chat" aria-labelledby="tab-chat">
+          <ChatView chatPath={`/api/projects/${project.id}/chat`} />
+        </div>
+      )}
+      <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" hidden={tab !== "overview"}>
       <form onSubmit={save} className="max-w-xl space-y-4">
         <label className="block">
           <span className="mb-1 block text-sm text-slate-300">Name</span>
@@ -121,6 +152,7 @@ export function ProjectDetail() {
       <div className="mt-8 border-t border-slate-800 pt-6">
         <StartRunForm projectId={project.id} />
         <RunList projectId={project.id} />
+      </div>
       </div>
     </>
   );

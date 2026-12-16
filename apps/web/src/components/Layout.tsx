@@ -1,8 +1,19 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { api } from "../api.ts";
 
 export function Layout({ onLogout }: { onLogout: () => void }) {
   const navigate = useNavigate();
+  const [pending, setPending] = useState(0);
+  useEffect(() => {
+    const load = () =>
+      api<unknown[]>("/api/approvals?status=pending")
+        .then((l) => setPending(l.length))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 10000);
+    return () => clearInterval(t);
+  }, []);
   async function logout() {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {});
     onLogout();
@@ -18,6 +29,7 @@ export function Layout({ onLogout }: { onLogout: () => void }) {
           <nav aria-label="Main" className="flex flex-1 flex-wrap px-2 text-sm">
             {[
               ["/", "Projects"],
+              ["/chat", "Chat"],
               ["/personas", "Personas"],
               ["/settings", "Settings"],
             ].map(([to, label]) => (
@@ -28,6 +40,11 @@ export function Layout({ onLogout }: { onLogout: () => void }) {
                 className={({ isActive }) => `flex min-h-11 items-center rounded px-2 hover:bg-slate-800 ${isActive ? "text-sky-400" : "text-slate-300"}`}
               >
                 {label}
+                {to === "/chat" && pending > 0 && (
+                  <span aria-label={`${pending} pending approvals`} className="ml-1 rounded-full bg-amber-600 px-1.5 text-xs text-white">
+                    {pending}
+                  </span>
+                )}
               </NavLink>
             ))}
           </nav>
