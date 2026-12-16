@@ -52,7 +52,13 @@ export class ApprovalService {
       } else if ((row.kind as ApprovalKind) === "write_spec") {
         const p = JSON.parse(row.payload) as WriteSpecPayload;
         const project = this.d.db.select().from(projects).where(eq(projects.id, p.projectId)).get();
-        if (project?.spec === p.markdown) {
+        // commitSpec commits before projects.spec is updated, so a crash between them leaves only the repo ahead.
+        let done = project?.spec === p.markdown;
+        if (project && !done) {
+          done = await git(this.d.config, ["-C", project.repoPath, "show", "HEAD:SPEC.md"]).then((s) => s === p.markdown, () => false);
+          if (done) this.d.db.update(projects).set({ spec: p.markdown, updatedAt: new Date().toISOString() }).where(eq(projects.id, p.projectId)).run();
+        }
+        if (done) {
           this.finish(row.id, "executed", { projectId: p.projectId, committed: true, recovered: true });
           continue;
         }

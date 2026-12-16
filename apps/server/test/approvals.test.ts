@@ -3,7 +3,8 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Approval, AgentRun } from "@agenthub/shared";
 import { eq } from "drizzle-orm";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { GithubError } from "../src/projects/service.ts";
 import { mergeRunBranch } from "../src/approvals/merge.ts";
 import { agentRuns, approvals, personas, projects } from "../src/db/schema.ts";
 import { makeRunApp } from "./helpers.ts";
@@ -102,6 +103,60 @@ describe("approvals", () => {
     expect(app.approvals.get(spec.id)!.status).toBe("executed");
     const c = app.approvals.get(create.id)!;
     expect([c.status, (c.result as { projectId: string }).projectId]).toEqual(["executed", "recovered-id"]);
+  });
+
+  it("recover finishes write_spec as executed when only the repo has the spec (crash after commit)", async () => {
+    const { app, project } = await setup();
+    const spec = app.approvals.createSpecRequest({ projectId: project.id, markdown: "# Crash\n" }, null);
+    writeFileSync(join(project.repoPath, "SPEC.md"), "# Crash\n");
+    git(project.repoPath, "add", "SPEC.md");
+    git(project.repoPath, "commit", "-m", "spec");
+    app.db.update(approvals).set({ status: "approved" }).where(eq(approvals.id, spec.id)).run();
+
+    await app.approvals.recover();
+    expect(app.approvals.get(spec.id)!.status).toBe("executed");
+    expect(app.db.select().from(projects).where(eq(projects.id, project.id)).get()!.spec).toBe("# Crash\n");
+  });
+
+  it("write_spec approval commits SPEC.md, updates projects.spec and reports committed", async () => {
+    const { app, project, decide } = await setup();
+    const before = git(project.repoPath, "rev-parse", "HEAD");
+    const a = app.approvals.createSpecRequest({ projectId: project.id, markdown: "# New spec\n" }, null);
+    const d = await decide(a.id, "approve");
+    expect(d.approval.status).toBe("executed");
+    expect((d.approval.result as { committed: boolean }).committed).toBe(true);
+    expect(git(project.repoPath, "rev-parse", "HEAD")).not.toBe(before);
+    expect(git(project.repoPath, "show", "HEAD:SPEC.md")).toBe("# New spec");
+    expect(app.db.select().from(projects).where(eq(projects.id, project.id)).get()!.spec).toBe("# New spec\n");
+  });
+
+  it("write_spec on a dirty tree fails with the commit reason; unknown project is 404", async () => {
+    const { app, project, decide } = await setup();
+    expect(() => app.approvals.createSpecRequest({ projectId: "nope", markdown: "x" }, null)).toThrow(
+      expect.objectContaining({ statusCode: 404, code: "project_not_found" }),
+    );
+    writeFileSync(join(project.repoPath, "scratch.txt"), "x");
+    const a = app.approvals.createSpecRequest({ projectId: project.id, markdown: "# S\n" }, null);
+    const d = await decide(a.id, "approve");
+    expect([d.approval.status, d.approval.result]).toEqual(["failed", { reason: "dirty_tree" }]);
+  });
+
+  it("create_project maps a GithubError to github_error and carries firstTasks on success", async () => {
+    const { app, decide } = await setup();
+    // the service is private to ApprovalService; reach in to stub the GitHub failure
+    const svc = (app.approvals as unknown as { d: { projects: { create: (...a: unknown[]) => Promise<unknown> } } }).d.projects;
+    const spy = vi.spyOn(svc, "create").mockRejectedValueOnce(new GithubError("boom"));
+    const bad = app.approvals.createProjectRequest({ name: "Gh Fail" }, null);
+    const f = await decide(bad.id, "approve");
+    expect(f.approval.status).toBe("failed");
+    expect((f.approval.result as { error: string }).error).toBe("github_error");
+    spy.mockRestore();
+
+    const tasks = [{ persona: "Coder", task: "do one" }];
+    const ok = app.approvals.createProjectRequest({ name: "Gh Ok", firstTasks: tasks }, null);
+    const d = await decide(ok.id, "approve");
+    expect(d.approval.status).toBe("executed");
+    expect((d.approval.result as { firstTasks: unknown }).firstTasks).toEqual(tasks);
   });
 
   it("reject leaves main unchanged", async () => {
