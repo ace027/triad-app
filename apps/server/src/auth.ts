@@ -27,7 +27,13 @@ const plugin: FastifyPluginAsync<{ config: Config }> = async (app, { config }) =
   }
 
   app.addHook("onRequest", async (req, reply) => {
-    const path = req.url.split("?")[0]!;
+    // Normalize the way the router does (percent-decoding, duplicate slashes) so no spelling skips the check.
+    let path: string;
+    try {
+      path = decodeURIComponent(req.url.split("?")[0]!).replace(/\/{2,}/g, "/");
+    } catch {
+      return reply.code(401).send({ error: "unauthorized" });
+    }
     if (!path.startsWith("/api/") || (requireAuthExempt as readonly string[]).includes(path)) return;
     if (!hasSession(req.cookies[COOKIE])) return reply.code(401).send({ error: "unauthorized" });
   });

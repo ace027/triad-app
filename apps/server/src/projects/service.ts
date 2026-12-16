@@ -22,15 +22,29 @@ export function createService(db: Db, config: Config) {
   const list = (): Project[] => db.select().from(projects).orderBy(desc(projects.updatedAt)).all();
   const get = (id: string): Project | undefined => db.select().from(projects).where(eq(projects.id, id)).get();
 
+  const inFlightNames = new Set<string>();
+  const inFlightSlugs = new Set<string>();
+
   async function create(input: unknown): Promise<Project> {
     const parsed = CreateProjectInput.safeParse(input);
     if (!parsed.success) throw new InvalidError(parsed.error.issues);
     const { name, description = "" } = parsed.data;
-    const slug = slugify(name);
-    const repoPath = join(config.DATA_DIR, "repos", slug);
-    if (db.select().from(projects).where(eq(projects.slug, slug)).get() || existsSync(repoPath)) {
-      throw new SlugTakenError(slug);
+    // No await between these checks and the adds below, so one request owns a name and slug.
+    if (inFlightNames.has(name) || db.select().from(projects).where(eq(projects.name, name)).get()) {
+      throw new SlugTakenError(name);
     }
+    const base = slugify(name);
+    let slug = base;
+    for (
+      let n = 2;
+      inFlightSlugs.has(slug) || db.select().from(projects).where(eq(projects.slug, slug)).get() || existsSync(join(config.DATA_DIR, "repos", slug));
+      n++
+    ) {
+      slug = `${base}-${n}`;
+    }
+    inFlightNames.add(name);
+    inFlightSlugs.add(slug);
+    const repoPath = join(config.DATA_DIR, "repos", slug);
     let githubUrl: string | null = null;
     try {
       await initRepo(repoPath, { name, description }, config.GIT_BIN);
@@ -41,17 +55,21 @@ export function createService(db: Db, config: Config) {
           throw new GithubError(e instanceof CommandError ? e.stderr : String(e));
         }
       }
+      const now = new Date().toISOString();
+      const row: Project = {
+        id: randomUUID(), name, slug, description, repoPath, githubUrl,
+        status: "active", createdAt: now, updatedAt: now,
+      };
+      db.insert(projects).values(row).run();
+      return row;
     } catch (e) {
+      // This request owns repoPath: the slug was free and reserved above.
       await rm(repoPath, { recursive: true, force: true });
       throw e;
+    } finally {
+      inFlightNames.delete(name);
+      inFlightSlugs.delete(slug);
     }
-    const now = new Date().toISOString();
-    const row: Project = {
-      id: randomUUID(), name, slug, description, repoPath, githubUrl,
-      status: "active", createdAt: now, updatedAt: now,
-    };
-    db.insert(projects).values(row).run();
-    return row;
   }
 
   function update(id: string, input: unknown): Project | undefined {

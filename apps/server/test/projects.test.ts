@@ -26,6 +26,21 @@ describe("projects api", () => {
     expect((await app.inject({ method: "GET", url: "/api/projects" })).statusCode).toBe(401);
   });
 
+  it("rejects unauthenticated encoded, double-slash and POST variants", async () => {
+    const { app } = await setup();
+    for (const [method, url] of [["GET", "/%61pi/projects"], ["GET", "//api/projects"], ["POST", "/%61pi/projects"]] as const) {
+      const res = await app.inject({ method, url, payload: method === "POST" ? { name: "x" } : undefined });
+      expect([method, url, res.statusCode]).toEqual([method, url, 401]);
+    }
+  });
+
+  it("concurrent creates of the same name: one 201, one 409, repo survives", async () => {
+    const { create, dir } = await setup();
+    const codes = (await Promise.all([create({ name: "Race" }), create({ name: "Race" })])).map((r) => r.statusCode);
+    expect(codes.sort()).toEqual([201, 409]);
+    expect(existsSync(join(dir, "repos", "race", ".git"))).toBe(true);
+  });
+
   it("creates a local git repo without github", async () => {
     const { create, dir } = await setup();
     const res = await create({ name: "My App", description: "hello" });
@@ -73,20 +88,22 @@ describe("projects api", () => {
   it("rejects duplicates, invalid input and pre-existing folders", async () => {
     const { create } = await setup();
     expect((await create({ name: "Dup" })).statusCode).toBe(201);
-    const dup = await create({ name: "dup!" });
+    const dup = await create({ name: "Dup" });
     expect(dup.statusCode).toBe(409);
     expect(dup.json()).toEqual({ error: "slug_taken" });
+    expect((await create({ name: "dup!" })).json().slug).toBe("dup-2");
     const bad = await create({ name: "" });
     expect(bad.statusCode).toBe(400);
     expect(bad.json().error).toBe("invalid");
   });
 
-  it("409s when the folder exists without a row, and slugs non-ascii names", async () => {
+  it("skips folders that exist without a row, and gives non-ascii names distinct slugs", async () => {
     const { create, dir } = await setup();
     const { mkdirSync } = await import("node:fs");
     mkdirSync(join(dir, "repos", "taken"), { recursive: true });
-    expect((await create({ name: "Taken" })).statusCode).toBe(409);
+    expect((await create({ name: "Taken" })).json().slug).toBe("taken-2");
     expect((await create({ name: "日本語" })).json().slug).toBe("project");
+    expect((await create({ name: "Проект" })).json().slug).toBe("project-2");
   });
 
   it("lists by updatedAt desc, patches keep slug, deletes keep files", async () => {

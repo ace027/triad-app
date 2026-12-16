@@ -9,11 +9,14 @@ export function Dashboard() {
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
+    setError("");
     api<Project[]>("/api/projects")
       .then(setProjects)
       .catch(() => setError("Could not load projects"));
-  }, []);
+  };
+
+  useEffect(load, []);
 
   const newButton = (
     <button onClick={() => setCreating(true)} className="min-h-11 rounded bg-sky-600 px-4 font-medium hover:bg-sky-500">
@@ -25,7 +28,7 @@ export function Dashboard() {
     <>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-xl font-semibold">Projects</h1>
-        {!creating && projects && projects.length > 0 && newButton}
+        {!creating && !(projects && projects.length === 0) && newButton}
       </div>
       {creating && (
         <CreateProjectForm
@@ -36,10 +39,18 @@ export function Dashboard() {
           }}
         />
       )}
-      {error && (
-        <p role="alert" className="text-red-400">
-          {error}
+      {projects === null && !error && (
+        <p role="status" className="text-slate-400">
+          Loading projects…
         </p>
+      )}
+      {error && (
+        <div role="alert" className="flex items-center gap-4 text-red-400">
+          <p>{error}</p>
+          <button onClick={load} className="min-h-11 rounded border border-slate-600 px-4 text-slate-200 hover:bg-slate-800">
+            Retry
+          </button>
+        </div>
       )}
       {projects && projects.length === 0 && !creating && (
         <div className="rounded-lg border border-dashed border-slate-700 p-8 text-center">

@@ -32,7 +32,7 @@ export function ProjectCard({ project }: { project: Project }) {
         </span>
       </div>
       <p className="line-clamp-2 min-h-10 text-sm text-slate-400">{project.description}</p>
-      <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+      <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
         <span>Updated {relativeTime(project.updatedAt)}</span>
         {project.githubUrl && (
           <a

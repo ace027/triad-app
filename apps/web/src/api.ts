@@ -20,8 +20,8 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}): Pr
     body = text;
   }
   if (!res.ok) {
-    // A 401 from the login call itself means a wrong password; the page shows that.
-    if (res.status === 401 && path !== "/api/auth/login") {
+    // Login 401 = wrong password; the /me probe 401 = not logged in (App redirects). Neither may reload.
+    if (res.status === 401 && path !== "/api/auth/login" && path !== "/api/auth/me") {
       window.location.assign("/login");
     }
     throw new ApiError(res.status, body);
