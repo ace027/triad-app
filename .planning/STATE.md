@@ -1,13 +1,13 @@
 # Project State
 
 ## Current Position
-- **Phase**: 3 of 5 (planned)
-- **Status**: Phase 3 planned -- 4 plans across 2 waves
-- **Last Activity**: Phase 3 planning (2026-12-16)
+- **Phase**: 3 of 5 (executing)
+- **Status**: Phase 3 executing — Plan 03-02 complete
+- **Last Activity**: Plan 03-02 execution (2026-12-16)
 
 ## Progress
 ```
-[########............] 44% — 8/18 plans complete
+[##########..........] 52% — 10/19 plans complete
 ```
 
 ## Recent Decisions
@@ -40,3 +40,8 @@ Run `/triad:build` to execute Phase 3: Personas, Codex and Worktrees
 - Plan 02-03 (Wave 2): Run UI: start, live log, cancel — PARTIAL: Run UI is built: start form, run list, RunView with live LogStream and cancel, reconnecting ws.ts, and active-run counts on the dashboard. Typecheck and build pass. The new screens were not exercised 
 - Plan 02-04 (Wave 2): Restore CLI login mounts in Docker — Complete
 - Plan 02-03 (Wave 2): Run UI: start, live log, cancel — Complete
+
+## Phase 3 Results
+(build started 2026-12-16)
+- Plan 03-01 (Wave 1): Personas and settings: data, seeds and API — Complete
+- Plan 03-02 (Wave 1): Codex adapter and persona-aware adapters — Complete
