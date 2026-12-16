@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { authPlugin } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { openDb, type Db } from "./db/client.ts";
+import { projectRoutes } from "./projects/routes.ts";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -28,6 +29,8 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   await app.register(cookie, { secret: config.SESSION_SECRET });
   await app.register(rateLimit, { global: false });
   await app.register(authPlugin, { config });
+
+  await app.register(projectRoutes);
 
   app.get("/api/health", async () => ({ ok: true }));
 
