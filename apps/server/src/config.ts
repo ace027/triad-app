@@ -16,6 +16,10 @@ const EnvSchema = z.object({
   GITHUB_OWNER: z.string().default(""),
   GH_BIN: z.string().default("gh"),
   GIT_BIN: z.string().default("git"),
+  CLAUDE_BIN: z.string().default("claude"),
+  CLAUDE_PERMISSION_MODE: z.string().default("acceptEdits"),
+  RUN_KILL_GRACE_MS: z.coerce.number().int().min(0).default(5000),
+  CODEX_BIN: z.string().default("codex"),
   WEB_DIST: z.string().default(new URL("../../web/dist", import.meta.url).pathname),
 });
 
