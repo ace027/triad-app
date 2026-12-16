@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Db } from "../db/client.ts";
 import { personas } from "../db/schema.ts";
 
-/** Appended to the orchestrator's role prompt on every turn (ChatManager) and seeded into new installs. Keep under 1200 chars. */
+/** Appended to the orchestrator's role prompt on every turn (ChatManager); not seeded, so it is never duplicated. Keep under 1200 chars. */
 export const ORCHESTRATOR_GUIDE = [
   "You coordinate through the agenthub tools: list_projects, get_project, create_project, write_spec, spawn_agent, get_agent_status, get_agent_output, cancel_agent, merge_result, get_approval.",
   "New project: draft the spec, then call create_project ONCE with name, description, stack, spec and up to 10 firstTasks ({persona, task}; persona is a worker persona name such as Coder), and wait.",
@@ -13,7 +13,7 @@ export const ORCHESTRATOR_GUIDE = [
 
 const SEEDS = [
   { name: "Orchestrator", backend: "claude", model: "opus", maxParallel: 1, isOrchestrator: true,
-    rolePrompt: `You are the orchestrator. Break the goal into small tasks, assign them to worker personas and track progress.\n\n${ORCHESTRATOR_GUIDE}` },
+    rolePrompt: "You are the orchestrator. Break the goal into small tasks, assign them to worker personas and track progress." },
   { name: "Coder", backend: "claude", model: "sonnet", maxParallel: 3, isOrchestrator: false,
     rolePrompt: "You are a coder. Implement the task with the smallest correct change, run the tests and report what you changed." },
   { name: "Scout/Planner", backend: "claude", model: "haiku", maxParallel: 2, isOrchestrator: false,

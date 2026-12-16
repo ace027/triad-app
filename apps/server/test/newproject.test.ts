@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +9,7 @@ import type { AgentRun, Approval, ChatMessage } from "@agenthub/shared";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { projects } from "../src/db/schema.ts";
+import { commitSpec } from "../src/projects/git.ts";
 import { makeRunApp } from "./helpers.ts";
 
 const FAKE_GH = fileURLToPath(new URL("./fixtures/fake-gh.sh", import.meta.url));
@@ -89,7 +90,7 @@ describe("new project from chat", () => {
       return (await app.inject({ method: "GET", url: `/api/chats/${global.id}/messages`, headers })).json() as ChatMessage[];
     }
     const msgs = await messages();
-    expect(msgs.find((m) => m.role === "system")!.content).toBe("Approval create_project approved");
+    expect(msgs.find((m) => m.role === "system")!.content).toBe("Approval create_project executed");
     const cont = msgs.find((m) => m.role === "assistant")!.content;
     expect(cont).toContain(`[Approval ${r.approvalId} (create_project) is now executed. Call get_approval for details.]`);
     expect(cont).not.toContain("Secret spec body");
@@ -134,6 +135,52 @@ describe("new project from chat", () => {
     expect(app.db.select().from(projects).all()).toEqual([]);
     expect(app.runs.list({})).toEqual([]);
     await idle(global.id);
+  });
+
+  it("a failed gh create attempts remote cleanup, and a leftover repos dir is refused at request time", async () => {
+    const { app, global, connect, call, decide, idle, ghLog, reposDir } = await setup(true);
+    const c = await connect(global.id);
+    const r = JSON.parse((await call(c, "create_project", proposal)).text);
+    process.env.FAKE_GH_EXIT = "1";
+    expect((await decide(r.approvalId, "approve")).status).toBe("failed");
+    expect(readFileSync(ghLog, "utf8")).toMatch(/^repo delete new-proj --yes$/m);
+    mkdirSync(join(reposDir, "left-over"), { recursive: true });
+    expect(() => app.approvals.createProjectRequest({ name: "Left Over" }, null)).toThrow("slug_taken");
+    await idle(global.id);
+  });
+
+  it("commitSpec refuses filter config and non-main HEAD, replaces a SPEC.md symlink, reports pushError", async () => {
+    const mk = () => {
+      const dir = mkdtempSync(join(tmpdir(), "spec-"));
+      spawnSync("git", ["init", "-q", "-b", "main", dir]);
+      git(dir, "commit", "-q", "--allow-empty", "-m", "i");
+      return dir;
+    };
+    const opts = { gitBin: "git", push: false };
+
+    const f = mk();
+    git(f, "config", "filter.x.clean", "cat");
+    expect(await commitSpec(f, "# s\n", opts)).toEqual({ committed: false, reason: "unsafe_repo_config" });
+
+    const b = mk();
+    git(b, "checkout", "-q", "-b", "other");
+    expect(await commitSpec(b, "# s\n", opts)).toEqual({ committed: false, reason: "base_changed" });
+
+    const s = mk();
+    const outside = join(mkdtempSync(join(tmpdir(), "spec-out-")), "target.md");
+    writeFileSync(outside, "untouched");
+    symlinkSync(outside, join(s, "SPEC.md"));
+    git(s, "add", "SPEC.md");
+    git(s, "commit", "-q", "-m", "link");
+    expect(await commitSpec(s, "# s\n", opts)).toEqual({ committed: true });
+    expect(readFileSync(outside, "utf8")).toBe("untouched");
+    expect(lstatSync(join(s, "SPEC.md")).isSymbolicLink()).toBe(false);
+    expect(git(s, "show", "HEAD:SPEC.md")).toBe("# s");
+
+    const p = mk(); // no origin remote, so the push fails
+    const out = await commitSpec(p, "# p\n", { gitBin: "git", push: true });
+    expect(out).toMatchObject({ committed: true });
+    expect((out as { pushError?: string }).pushError).toBeTruthy();
   });
 
   it("reject creates nothing; a duplicate slug is refused at request time", async () => {

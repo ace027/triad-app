@@ -38,7 +38,7 @@ function Result({ a }: { a: Approval }) {
     const github = s(r.githubUrl);
     return (
       <p className="text-sm text-emerald-300">
-        Project created: {s(obj(r.project).name) || s(obj(a.payload).name)}
+        Project created: {s(obj(a.payload).name)}
         {s(r.projectId) && (
           <Link to={`/projects/${s(r.projectId)}`} className="ml-2 text-sky-400 hover:underline">
             Open project

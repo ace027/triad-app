@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { and, desc, eq, isNull, or } from "drizzle-orm";
 import { ApprovalStatus, type ApprovalKind, CreateProjectRequestInput, type Approval, type CreateProjectPayload, type WriteSpecPayload } from "@agenthub/shared";
 import type { FastifyBaseLogger } from "fastify";
@@ -140,7 +142,8 @@ export class ApprovalService {
     const { name, description, stack, spec, firstTasks } = parsed.data;
     const slug = slugify(name);
     const taken = this.d.db.select({ id: projects.id }).from(projects).where(or(eq(projects.slug, slug), eq(projects.name, name))).get();
-    if (taken) throw new ApprovalError(409, "slug_taken");
+    // A leftover repos/<slug> directory makes projects.create() pick a different slug than the card shows.
+    if (taken || existsSync(join(this.d.config.DATA_DIR, "repos", slug))) throw new ApprovalError(409, "slug_taken");
     const payload: CreateProjectPayload = {
       name, description: description ?? "", slug, visibility: "private",
       stack: stack ?? null, spec: spec ?? null, firstTasks: firstTasks ?? [],

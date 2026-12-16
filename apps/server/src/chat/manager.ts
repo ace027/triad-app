@@ -191,8 +191,7 @@ export class ChatManager {
   /** A decided approval from a chat adds a system note and continues the conversation (queued while a turn runs). */
   private onDecided(a: Approval) {
     if (!a.chatId || this.closing || !this.get(a.chatId)) return;
-    const verdict = a.status === "rejected" ? "rejected" : "approved";
-    this.addMessage(a.chatId, "system", `Approval ${a.kind} ${verdict}`, { approvalId: a.id, status: a.status });
+    this.addMessage(a.chatId, "system", `Approval ${a.kind} ${a.status}`, { approvalId: a.id, status: a.status });
     // No result content reaches the prompt: the orchestrator reads it by id through get_approval.
     const text = `[Approval ${a.id} (${a.kind}) is now ${a.status}. Call get_approval for details.] Continue.`;
     if (this.turns.has(a.chatId)) {

@@ -59,6 +59,11 @@ export async function createGithubRemote(
   return (await run(ghBin, ["repo", "view", "--json", "url", "-q", ".url"], path)).trim();
 }
 
+/** Best-effort cleanup of a remote left behind by a failed create; needs the gh delete_repo scope, so errors are ignored. */
+export async function deleteGithubRemote(slug: string, owner: string, ghBin = "gh"): Promise<void> {
+  await run(ghBin, ["repo", "delete", owner ? `${owner}/${slug}` : slug, "--yes"]).catch(() => {});
+}
+
 // Same hardening as approvals/merge.ts (which stays untouched): no hooks, no repo-chosen ssh or ext:: transport, no user/system config.
 const HARDEN = [
   "-c", "core.fsmonitor=false", "-c", "core.sshCommand=ssh", "-c", "protocol.ext.allow=never",

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { chats, personas, projects } from "../src/db/schema.ts";
+import { ORCHESTRATOR_GUIDE } from "../src/personas/seed.ts";
 import { updateSettings } from "../src/settings/service.ts";
 import { makeRunApp } from "./helpers.ts";
 
@@ -52,6 +53,10 @@ async function setup(env: Record<string, string> = {}, dir?: string) {
 }
 
 describe("chat", () => {
+  it("keeps the orchestrator guide under 1200 chars", () => {
+    expect(ORCHESTRATOR_GUIDE.length).toBeLessThan(1200);
+  });
+
   it("persists a turn, resumes the session and keeps the token out of argv", async () => {
     const { app, global, post, messages, idle } = await setup();
     const tokens: string[] = [];
@@ -170,7 +175,7 @@ describe("chat", () => {
     await idle(global.id);
     const msgs = await messages(global.id);
     const note = msgs.find((m) => m.role === "system")!;
-    expect(note.content).toBe("Approval merge_result approved");
+    expect(note.content).toBe("Approval merge_result executed");
     const cont = msgs.filter((m) => m.role === "assistant").at(-1)!;
     expect(cont.content).toContain(`[Approval ${approval.id} (merge_result) is now executed. Call get_approval for details.]`);
     expect(cont.content).toContain("Continue.");

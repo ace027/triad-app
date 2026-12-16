@@ -7,7 +7,7 @@ import { CreateProjectInput, UpdateProjectInput, type Project } from "@agenthub/
 import type { Config } from "../config.ts";
 import type { Db } from "../db/client.ts";
 import { projects } from "../db/schema.ts";
-import { CommandError, createGithubRemote, initRepo } from "./git.ts";
+import { CommandError, createGithubRemote, deleteGithubRemote, initRepo } from "./git.ts";
 import { slugify } from "./slug.ts";
 
 export class SlugTakenError extends Error {}
@@ -55,16 +55,21 @@ export function createService(db: Db, config: Config) {
     inFlightSlugs.add(slug);
     const repoPath = join(config.DATA_DIR, "repos", slug);
     let githubUrl: string | null = null;
+    let remoteStarted = false;
     try {
       const files = scaffold
         ? { ...(scaffold.spec ? { "SPEC.md": scaffold.spec } : {}), ".gitignore": gitignoreFor(scaffold.stack) }
         : undefined;
       await initRepo(repoPath, { name, description, files }, config.GIT_BIN);
       if (config.GITHUB_ENABLED) {
+        remoteStarted = true;
         try {
           githubUrl = await createGithubRemote(repoPath, slug, config.GITHUB_OWNER, config.GH_BIN);
         } catch (e) {
-          throw new GithubError(e instanceof CommandError ? e.stderr : String(e));
+          const msg = e instanceof CommandError ? e.stderr : String(e);
+          // A pre-existing repo with this name is not ours to delete.
+          if (/already exists/i.test(msg)) remoteStarted = false;
+          throw new GithubError(msg);
         }
       }
       const now = new Date().toISOString();
@@ -77,6 +82,8 @@ export function createService(db: Db, config: Config) {
     } catch (e) {
       // This request owns repoPath: the slug was free and reserved above.
       await rm(repoPath, { recursive: true, force: true });
+      // Otherwise an orphaned remote makes every retry of this slug fail with "name already exists".
+      if (remoteStarted) await deleteGithubRemote(slug, config.GITHUB_OWNER, config.GH_BIN);
       throw e;
     } finally {
       inFlightNames.delete(name);
