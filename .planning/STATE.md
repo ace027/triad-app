@@ -1,9 +1,9 @@
 # Project State
 
 ## Current Position
-- **Phase**: 3 of 5 (executed, pending review)
-- **Status**: Phase 3 under review — cycle 1/3, 0 blocker(s) remaining
-- **Last Activity**: Phase 3 review cycle 1 (2026-12-16)
+- **Phase**: 3 of 5 (complete)
+- **Status**: Phase 3 complete — review passed (2 cycle(s))
+- **Last Activity**: Phase 3 review (2026-12-16)
 
 ## Progress
 ```
@@ -22,7 +22,7 @@
 - Approval-gated MCP tools return pending and create an Approval row
 
 ## Next Action
-Run `/triad:review` to verify Phase 3: Personas, Codex and Worktrees
+Run `/triad:plan 4` to plan Phase 4: Orchestrator
 
 ## Phase 1 Results
 (build started 2026-12-16)
