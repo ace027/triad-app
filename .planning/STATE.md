@@ -1,8 +1,8 @@
 # Project State
 
 ## Current Position
-- **Phase**: 5 of 5 (executing)
-- **Status**: Phase 5 executing — Plan 05-03 complete
+- **Phase**: 5 of 5 (executed, pending review)
+- **Status**: Phase 5 complete — all plans executed successfully
 - **Last Activity**: Plan 05-03 execution (2026-12-16)
 
 ## Progress
@@ -22,7 +22,7 @@
 - Approval-gated MCP tools return pending and create an Approval row
 
 ## Next Action
-Fix the failed plans and run `/triad:build` again (completed plans are kept), or run `/triad:review`
+Run `/triad:review` to verify Phase 5: New Project from Chat
 
 ## Phase 1 Results
 (build started 2026-12-16)
