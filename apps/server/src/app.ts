@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { ApprovalService } from "./approvals/service.ts";
 import { approvalRoutes } from "./approvals/routes.ts";
 import { authPlugin } from "./auth.ts";
+import { ChatManager } from "./chat/manager.ts";
+import { chatRoutes } from "./chat/routes.ts";
 import type { Config } from "./config.ts";
 import { openDb, type Db } from "./db/client.ts";
 import { getAdapter } from "./adapters/index.ts";
@@ -28,6 +30,7 @@ declare module "fastify" {
     runs: RunManager;
     approvals: ApprovalService;
     mcpTokens: TokenStore;
+    chats: ChatManager;
     onCapsChanged: () => void;
   }
 }
@@ -45,8 +48,19 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   app.onCapsChanged = () => app.runs.pump();
   app.decorate("approvals", new ApprovalService({ db, config, projects: createService(db, config), log: app.log }));
   app.decorate("mcpTokens", new TokenStore());
+  app.decorate(
+    "chats",
+    new ChatManager({
+      db, config, getAdapter, runs, approvals: app.approvals, tokens: app.mcpTokens, log: app.log,
+      port: () => {
+        const a = app.server.address();
+        return a && typeof a === "object" ? a.port : config.PORT;
+      },
+    }),
+  );
   runs.reconcile();
   app.addHook("onClose", async () => {
+    await app.chats.shutdown();
     await runs.shutdown();
     sqlite.close();
   });
@@ -60,6 +74,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   await app.register(projectRoutes);
   await app.register(runRoutes);
   await app.register(approvalRoutes);
+  await app.register(chatRoutes);
   await app.register(personaRoutes);
   await app.register(settingsRoutes);
 

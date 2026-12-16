@@ -57,6 +57,13 @@ describe("claude adapter", () => {
     expect(b).not.toContain("--allowedTools");
   });
 
+  it("adds resume and mcp config only when set", () => {
+    const a = adapter.buildCommand({ task: "t", model: "m", cwd: "/x", options: { resume: "s1", mcpConfigPath: "/c.json" } }).args;
+    expect(a.join("|")).toContain("--resume|s1|--mcp-config|/c.json|--strict-mcp-config|--|t");
+    const b = adapter.buildCommand({ task: "t", model: "m", cwd: "/x", options: {} }).args.join("|");
+    expect(b).not.toMatch(/--resume|--mcp-config|--strict-mcp-config/);
+  });
+
   it("throws for unknown adapters", () => {
     expect(() => getAdapter("nope", config)).toThrow();
   });

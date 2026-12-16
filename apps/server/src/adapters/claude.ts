@@ -34,6 +34,8 @@ export function createClaudeAdapter(config: Pick<Config, "CLAUDE_BIN" | "CLAUDE_
           "--permission-mode", options.permissionMode ?? config.CLAUDE_PERMISSION_MODE,
           ...(rolePrompt ? ["--append-system-prompt", rolePrompt] : []),
           ...(allowedTools?.length ? ["--allowedTools", allowedTools.join(",")] : []),
+          ...(options.resume ? ["--resume", options.resume] : []),
+          ...(options.mcpConfigPath ? ["--mcp-config", options.mcpConfigPath, "--strict-mcp-config"] : []),
           "--", task,
         ],
       };
