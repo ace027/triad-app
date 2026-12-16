@@ -5,6 +5,8 @@ import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance } from "fastify";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { ApprovalService } from "./approvals/service.ts";
+import { approvalRoutes } from "./approvals/routes.ts";
 import { authPlugin } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { openDb, type Db } from "./db/client.ts";
@@ -13,6 +15,7 @@ import { personaRoutes } from "./personas/routes.ts";
 import { seedPersonas } from "./personas/seed.ts";
 import { settingsRoutes } from "./settings/routes.ts";
 import { projectRoutes } from "./projects/routes.ts";
+import { createService } from "./projects/service.ts";
 import { RunManager } from "./runs/manager.ts";
 import { runRoutes } from "./runs/routes.ts";
 
@@ -21,6 +24,7 @@ declare module "fastify" {
     db: Db;
     config: Config;
     runs: RunManager;
+    approvals: ApprovalService;
     onCapsChanged: () => void;
   }
 }
@@ -36,6 +40,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   const runs = new RunManager({ db, config, getAdapter, log: app.log });
   app.decorate("runs", runs);
   app.onCapsChanged = () => app.runs.pump();
+  app.decorate("approvals", new ApprovalService({ db, config, projects: createService(db, config), log: app.log }));
   runs.reconcile();
   app.addHook("onClose", async () => {
     await runs.shutdown();
@@ -49,6 +54,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
 
   await app.register(projectRoutes);
   await app.register(runRoutes);
+  await app.register(approvalRoutes);
   await app.register(personaRoutes);
   await app.register(settingsRoutes);
 

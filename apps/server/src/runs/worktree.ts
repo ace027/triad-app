@@ -7,9 +7,9 @@ import type { Config } from "../config.ts";
 const exec = promisify(execFile);
 const PATCH_LIMIT = 200_000;
 
-async function git(config: Config, args: string[]): Promise<string> {
+export async function git(config: Config, args: string[]): Promise<string> {
   try {
-    const { stdout } = await exec(config.GIT_BIN, args, { timeout: 60_000, maxBuffer: 64 * 1024 * 1024 });
+    const { stdout } = await exec(config.GIT_BIN, ["-c", "core.fsmonitor=false", ...args], { timeout: 60_000, maxBuffer: 64 * 1024 * 1024 });
     return stdout;
   } catch (e) {
     const err = e as { stderr?: string; message: string };
@@ -53,8 +53,8 @@ export async function diffForBranch(
   branch: string,
 ): Promise<{ stat: string; patch: string; truncated: boolean }> {
   const range = `${base}...${branch}`;
-  const stat = await git(config, ["-C", repoPath, "diff", "--stat", range]);
-  const patch = await git(config, ["-C", repoPath, "diff", range]);
+  const stat = await git(config, ["-C", repoPath, "diff", "--no-ext-diff", "--no-textconv", "--stat", range]);
+  const patch = await git(config, ["-C", repoPath, "diff", "--no-ext-diff", "--no-textconv", range]);
   const truncated = patch.length > PATCH_LIMIT;
   return { stat, patch: truncated ? patch.slice(0, PATCH_LIMIT) : patch, truncated };
 }

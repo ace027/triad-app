@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, uniqueIndex, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const projects = sqliteTable("projects", {
   id: text("id").primaryKey(),
@@ -7,6 +7,7 @@ export const projects = sqliteTable("projects", {
   description: text("description").notNull().default(""),
   repoPath: text("repo_path").notNull(),
   githubUrl: text("github_url"),
+  spec: text("spec"),
   status: text("status", { enum: ["active", "archived"] }).notNull().default("active"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
@@ -30,6 +31,7 @@ export const agentRuns = sqliteTable(
     worktreePath: text("worktree_path"),
     exitCode: integer("exit_code"),
     summary: text("summary"),
+    originChatId: text("origin_chat_id"),
     createdAt: text("created_at").notNull(),
     startedAt: text("started_at"),
     endedAt: text("ended_at"),
@@ -65,4 +67,47 @@ export const personas = sqliteTable("personas", {
 export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
+});
+
+export const chats = sqliteTable("chats", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").unique().references(() => projects.id),
+  sessionId: text("session_id"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const chatMessages = sqliteTable(
+  "chat_messages",
+  {
+    id: text("id").primaryKey(),
+    chatId: text("chat_id").notNull().references(() => chats.id),
+    seq: integer("seq").notNull(),
+    role: text("role", { enum: ["user", "assistant", "tool", "system"] }).notNull(),
+    content: text("content").notNull(),
+    meta: text("meta"),
+    ts: text("ts").notNull(),
+  },
+  (t) => [uniqueIndex("chat_messages_chat_seq_idx").on(t.chatId, t.seq)],
+);
+
+export const approvals = sqliteTable("approvals", {
+  id: text("id").primaryKey(),
+  kind: text("kind", { enum: ["create_project", "merge_result"] }).notNull(),
+  chatId: text("chat_id"),
+  payload: text("payload").notNull(),
+  status: text("status", { enum: ["pending", "approved", "rejected", "expired", "executed", "failed"] }).notNull(),
+  result: text("result"),
+  createdAt: text("created_at").notNull(),
+  decidedAt: text("decided_at"),
+});
+
+export const mcpCalls = sqliteTable("mcp_calls", {
+  id: text("id").primaryKey(),
+  chatId: text("chat_id").notNull(),
+  tool: text("tool").notNull(),
+  args: text("args").notNull(),
+  ok: integer("ok", { mode: "boolean" }).notNull(),
+  error: text("error"),
+  ts: text("ts").notNull(),
 });

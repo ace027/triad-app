@@ -1,0 +1,50 @@
+import type { Config } from "../config.ts";
+import { git } from "../runs/worktree.ts";
+
+export type MergeInput = {
+  repoPath: string;
+  branch: string;
+  base: string;
+  headSha: string;
+  worktreePath: string | null;
+  githubUrl: string | null;
+  message: string;
+};
+export type MergeOutcome =
+  | { merged: true; mergeSha: string; pushError?: string }
+  | { merged: false; reason: "branch_changed" | "conflict"; files?: string[] };
+
+// Repo-configured hooks never run: hooksPath points at nothing.
+const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
+const IDENTITY = ["-c", "user.name=Agent Hub", "-c", "user.email=agenthub@localhost"];
+
+export async function mergeRunBranch(config: Config, i: MergeInput): Promise<MergeOutcome> {
+  const g = (...args: string[]) => git(config, ["-C", i.repoPath, ...NO_HOOKS, ...IDENTITY, ...args]);
+
+  const head = (await g("rev-parse", "--verify", `refs/heads/${i.branch}`).catch(() => "")).trim();
+  if (head !== i.headSha) return { merged: false, reason: "branch_changed" };
+
+  try {
+    await g("merge", "--no-ff", "--no-edit", "-m", i.message, i.branch);
+  } catch (e) {
+    const files = (await g("diff", "--name-only", "--diff-filter=U").catch(() => ""))
+      .split("\n").map((f) => f.trim()).filter(Boolean);
+    const aborted = await g("merge", "--abort").then(() => true, () => false);
+    if (!files.length && !aborted) throw e; // not a conflict: nothing to abort, surface the real error
+    return { merged: false, reason: "conflict", files };
+  }
+
+  const mergeSha = (await g("rev-parse", "HEAD")).trim();
+  // The merge is done; cleanup problems must not turn it into a failure.
+  if (i.worktreePath) await g("worktree", "remove", "--force", i.worktreePath).catch(() => {});
+  await g("branch", "-D", i.branch).catch(() => {});
+
+  if (i.githubUrl && config.GITHUB_ENABLED) {
+    try {
+      await g("push", "origin", i.base);
+    } catch (e) {
+      return { merged: true, mergeSha, pushError: (e as Error).message };
+    }
+  }
+  return { merged: true, mergeSha };
+}

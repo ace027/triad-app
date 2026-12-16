@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { projects } from "../db/schema.ts";
+import { ApprovalError } from "../approvals/service.ts";
 import { RunError } from "./manager.ts";
 import { currentBranch, diffForBranch } from "./worktree.ts";
 import { registerStream } from "./stream.ts";
@@ -22,6 +23,7 @@ export async function runRoutes(app: FastifyInstance) {
 
   app.setErrorHandler((e, _req, reply) => {
     if (e instanceof RunError) return reply.code(e.statusCode).send({ error: e.code, issues: e.issues });
+    if (e instanceof ApprovalError) return reply.code(e.statusCode).send({ error: e.code });
     return reply.send(e);
   });
 
@@ -55,8 +57,11 @@ export async function runRoutes(app: FastifyInstance) {
     // shortcut: base is the repo's current branch, not stored per run; store it if the repo HEAD can move.
     const base = await currentBranch(app.config, project.repoPath);
     const d = await diffForBranch(app.config, project.repoPath, base, run.branch);
-    return { branch: run.branch, base, worktreePath: run.worktreePath, ...d };
+    return { branch: run.branch, base, ...d };
   });
+
+  app.post<{ Params: { id: string } }>("/api/runs/:id/merge-request", async (req, reply) =>
+    reply.code(201).send(await app.approvals.createMergeRequest(req.params.id, null)));
 
   app.get<{ Params: { id: string } }>("/api/runs/:id/events", async (req, reply) => {
     if (!app.runs.get(req.params.id)) return reply.code(404).send(notFound);
