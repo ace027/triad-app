@@ -54,6 +54,18 @@ export function ChatView({ chatPath }: { chatPath: string }) {
         api<Approval[]>(`/api/approvals?chatId=${c.id}`)
           .then((list) => live && setItems((p) => list.reduce((acc, a) => (acc.some((x) => x.key === `a${a.id}`) ? acc : upsert(acc, { key: `a${a.id}`, approval: a })), p)))
           .catch(() => {});
+        // Seed run chips for workers this chat spawned. shortcut: filters the latest 200 runs client-side, add an originChatId query param to /api/runs when that is not enough.
+        api<(AgentRun & { originChatId?: string | null })[]>("/api/runs?limit=200")
+          .then((list) =>
+            live &&
+            setItems((p) =>
+              list
+                .filter((r) => r.originChatId === c.id)
+                .reverse()
+                .reduce((acc, r) => (acc.some((x) => x.key === `r${r.id}`) ? acc : upsert(acc, { key: `r${r.id}`, run: r })), p),
+            ),
+          )
+          .catch(() => {});
       })
       .catch(() => live && setLoadError("Could not load chat"));
     return () => {
@@ -151,11 +163,10 @@ export function ChatView({ chatPath }: { chatPath: string }) {
             rows={2}
             maxLength={20000}
             value={text}
-            disabled={active}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKey}
             placeholder="Message the orchestrator (Shift+Enter for a new line)"
-            className="min-h-11 min-w-0 flex-1 resize-none rounded border border-slate-700 bg-slate-900 px-3 py-2 disabled:opacity-60"
+            className="min-h-11 min-w-0 flex-1 resize-none rounded border border-slate-700 bg-slate-900 px-3 py-2"
           />
           {active ? (
             <button onClick={stop} className="min-h-11 rounded border border-red-800 px-4 text-red-400 hover:bg-red-950">

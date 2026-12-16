@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { ApprovalStatus, CreateProjectInput, type Approval } from "@agenthub/shared";
 import type { FastifyBaseLogger } from "fastify";
 import type { Config } from "../config.ts";
@@ -31,7 +31,29 @@ export class ApprovalService {
   // Merges mutate the project repo's main checkout, so they run one at a time.
   private mergeQueue: Promise<unknown> = Promise.resolve();
 
-  constructor(private d: Deps) {}
+  constructor(private d: Deps) {
+    this.recover().catch((e) => d.log.error({ err: e }, "approval recovery failed"));
+  }
+
+  /** Settles rows left `approved` with no result by a stop/crash mid-execution. */
+  async recover(): Promise<void> {
+    const stuck = this.d.db.select().from(approvals).where(and(eq(approvals.status, "approved"), isNull(approvals.result))).all();
+    for (const row of stuck) {
+      let merged = false;
+      if (row.kind === "merge_result") {
+        const p = JSON.parse(row.payload) as { projectId: string; base: string; headSha: string };
+        const project = this.d.db.select().from(projects).where(eq(projects.id, p.projectId)).get();
+        try {
+          if (project) await git(this.d.config, ["-C", project.repoPath, "merge-base", "--is-ancestor", p.headSha, p.base]);
+          merged = !!project;
+        } catch {
+          // not an ancestor (or repo unreadable): treat as not merged
+        }
+      }
+      if (merged) this.finish(row.id, "executed", { recovered: true });
+      else this.finish(row.id, "failed", { error: "interrupted" });
+    }
+  }
 
   private toApproval(row: Row): Approval {
     if (row.status === "pending" && Date.now() - Date.parse(row.createdAt) > EXPIRY_MS) {

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { chats, personas } from "../src/db/schema.ts";
+import { updateSettings } from "../src/settings/service.ts";
 import { makeRunApp } from "./helpers.ts";
 
 const apps: Array<{ close(): Promise<unknown> }> = [];
@@ -138,6 +139,17 @@ describe("chat", () => {
     expect(runs.every((r) => (r as AgentRun & { originChatId?: string }).originChatId === global.id)).toBe(true);
     expect(runs.map((r) => r.status)).toContain("running");
     expect(app.runs.list({ projectId: project.id })).toHaveLength(1);
+  });
+
+  it("publishes a queued run chip when a cap holds the run back", async () => {
+    const { app, global, project, post, idle, watch, until } = await setup();
+    updateSettings(app.db, { globalMaxParallel: 1 });
+    const blocker = app.runs.start(project.id, { task: "sleep:5", personaId: "Coder" });
+    const seen = await watch(global.id);
+    await post(global.id, `chat:|spawn_agent|${JSON.stringify({ projectId: project.id, persona: "Coder", task: "ok" })}`);
+    await idle(global.id);
+    await until(() => seen.some((m) => m.kind === "run" && m.run.status === "queued"));
+    app.runs.cancel(blocker.id);
   });
 
   it("merge_result files an approval; approving it adds a note and auto-continues", async () => {

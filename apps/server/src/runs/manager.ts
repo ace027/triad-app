@@ -144,6 +144,14 @@ export class RunManager {
         createdAt: new Date().toISOString(),
       })
       .run();
+    const created = this.get(id)!;
+    for (const fn of this.statusFns) {
+      try {
+        fn(created);
+      } catch (e) {
+        this.deps.log.error(e);
+      }
+    }
     this.pump();
     return this.get(id)!;
   }

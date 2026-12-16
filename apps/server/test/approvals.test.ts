@@ -72,6 +72,23 @@ describe("approvals", () => {
     expect((await post(`/api/approvals/${approval.id}/reject`)).statusCode).toBe(409);
   });
 
+  it("recover settles approvals left approved by an interrupted execution", async () => {
+    const { app, project, mergeRequest, readyRun } = await setup();
+    const run = await readyRun("a.txt");
+    const { approval: unmerged } = await mergeRequest(run.id);
+    app.db.update(approvals).set({ status: "approved" }).where(eq(approvals.id, unmerged.id)).run();
+    const merged = await mergeRequest((await readyRun("b.txt")).id);
+    const p = merged.approval.payload as { headSha: string };
+    git(project.repoPath, "merge", "--no-edit", p.headSha);
+    app.db.update(approvals).set({ status: "approved" }).where(eq(approvals.id, merged.approval.id)).run();
+
+    await app.approvals.recover();
+    const a = app.approvals.get(unmerged.id)!;
+    expect([a.status, a.result]).toEqual(["failed", { error: "interrupted" }]);
+    const b = app.approvals.get(merged.approval.id)!;
+    expect([b.status, b.result]).toEqual(["executed", { recovered: true }]);
+  });
+
   it("reject leaves main unchanged", async () => {
     const { project, mergeRequest, decide, readyRun } = await setup();
     const run = await readyRun("a.txt");
@@ -90,6 +107,17 @@ describe("approvals", () => {
     writeFileSync(join(run.worktreePath!, "extra.txt"), "x");
     git(run.worktreePath!, "add", "-A");
     git(run.worktreePath!, "commit", "-m", "more");
+    const d = await decide(approval.id, "approve");
+    expect(d.approval.status).toBe("expired");
+    expect(d.approval.result).toEqual({ reason: "branch_changed" });
+    expect(existsSync(join(project.repoPath, "a.txt"))).toBe(false);
+  });
+
+  it("another branch checked out after the request -> expired, nothing merged", async () => {
+    const { project, mergeRequest, decide, readyRun } = await setup();
+    const run = await readyRun("a.txt");
+    const { approval } = await mergeRequest(run.id);
+    git(project.repoPath, "checkout", "-b", "other");
     const d = await decide(approval.id, "approve");
     expect(d.approval.status).toBe("expired");
     expect(d.approval.result).toEqual({ reason: "branch_changed" });

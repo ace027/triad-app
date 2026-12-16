@@ -24,6 +24,13 @@ export async function mergeRunBranch(config: Config, i: MergeInput): Promise<Mer
   const head = (await g("rev-parse", "--verify", `refs/heads/${i.branch}`).catch(() => "")).trim();
   if (head !== i.headSha) return { merged: false, reason: "branch_changed" };
 
+  // The merge lands on HEAD: it must still be the base the user approved, and clean.
+  const onBranch = (await g("rev-parse", "--abbrev-ref", "HEAD").catch(() => "")).trim();
+  if (onBranch !== i.base) return { merged: false, reason: "branch_changed" };
+  const dirty = (await g("status", "--porcelain")).split("\n").filter(Boolean).map((l) => l.slice(3));
+  // shortcut: a dirty checkout is reported as a conflict on those files, no dedicated reason, add one if the UI needs it.
+  if (dirty.length) return { merged: false, reason: "conflict", files: dirty };
+
   try {
     await g("merge", "--no-ff", "--no-edit", "-m", i.message, i.branch);
   } catch (e) {
