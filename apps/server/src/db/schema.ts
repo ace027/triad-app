@@ -34,7 +34,7 @@ export const agentRuns = sqliteTable(
     startedAt: text("started_at"),
     endedAt: text("ended_at"),
   },
-  (t) => [index("agent_runs_project_created_idx").on(t.projectId, t.createdAt)],
+  (t) => [index("agent_runs_project_created_idx").on(t.projectId, t.createdAt), index("agent_runs_status_idx").on(t.status)],
 );
 
 export const runEvents = sqliteTable(

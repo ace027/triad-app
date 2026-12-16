@@ -1,0 +1,1 @@
+CREATE INDEX `agent_runs_status_idx` ON `agent_runs` (`status`);

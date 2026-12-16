@@ -15,6 +15,13 @@
       "when": 1797387108509,
       "tag": "0001_fine_lenny_balinger",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797387712113,
+      "tag": "0002_condemned_microbe",
+      "breakpoints": true
     }
   ]
 }

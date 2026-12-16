@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Fake claude CLI. Invoked as: fake-claude.sh -p <task> ...  The run's env is allowlisted,
+# Fake claude CLI. Invoked as: fake-claude.sh ... -- <task>  The run's env is allowlisted,
 # so the mode travels in the task: "<mode>" or "<mode>:<arg>".
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-task="$2"
+task="${@: -1}"
 mode="${task%%:*}"
 arg="${task#*:}"
 case "$mode" in

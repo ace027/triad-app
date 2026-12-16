@@ -13,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import { createWriteStream, mkdirSync, type WriteStream } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lt } from "drizzle-orm";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/client.ts";
 import { agentRuns, projects, runEvents } from "../db/schema.ts";
@@ -67,10 +67,11 @@ export class RunManager {
     return this.deps.db.select().from(agentRuns).where(eq(agentRuns.id, id)).get();
   }
 
-  list(filter: { projectId?: string; status?: RunStatus; limit?: number }): AgentRun[] {
+  list(filter: { projectId?: string; status?: RunStatus; limit?: number; before?: string }): AgentRun[] {
     const conds = [];
     if (filter.projectId) conds.push(eq(agentRuns.projectId, filter.projectId));
     if (filter.status) conds.push(eq(agentRuns.status, filter.status));
+    if (filter.before) conds.push(lt(agentRuns.createdAt, filter.before));
     return this.deps.db
       .select()
       .from(agentRuns)
@@ -104,6 +105,8 @@ export class RunManager {
   start(projectId: string, rawInput: unknown): AgentRun {
     const parsed = StartRunInput.safeParse(rawInput);
     if (!parsed.success) throw new RunError(400, "invalid", parsed.error.issues);
+    // model is passed as a CLI flag value: reject a leading "-" or whitespace
+    if (!/^[A-Za-z0-9][\w.\[\]:\/-]*$/.test(parsed.data.model)) throw new RunError(400, "invalid");
     const { db, config } = this.deps;
     const project = db.select().from(projects).where(eq(projects.id, projectId)).get();
     if (!project) throw new RunError(404, "not_found");

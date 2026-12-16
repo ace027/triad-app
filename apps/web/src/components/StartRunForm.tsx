@@ -40,6 +40,7 @@ export function StartRunForm({ projectId }: { projectId: string }) {
           maxLength={20000}
           rows={4}
           value={task}
+          aria-describedby={error ? "start-error" : undefined}
           onChange={(e) => setTask(e.target.value)}
           className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2"
         />
@@ -50,17 +51,25 @@ export function StartRunForm({ projectId }: { projectId: string }) {
           required
           maxLength={200}
           value={model}
+          list="model-options"
+          placeholder="e.g. sonnet, opus, claude-sonnet-4-5"
+          aria-describedby={error ? "start-error" : undefined}
           onChange={(e) => setModel(e.target.value)}
           className="min-h-11 w-full rounded border border-slate-700 bg-slate-900 px-3"
         />
+        <datalist id="model-options">
+          <option value="sonnet" />
+          <option value="opus" />
+          <option value="haiku" />
+        </datalist>
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p id="start-error" role="alert" className="text-sm text-red-400">
           {error}
         </p>
       )}
       <button disabled={busy} className="min-h-11 rounded bg-sky-600 px-4 font-medium hover:bg-sky-500 disabled:opacity-60">
-        Start
+        {busy ? "Starting…" : "Start"}
       </button>
     </form>
   );

@@ -24,11 +24,12 @@ export function createClaudeAdapter(config: Pick<Config, "CLAUDE_BIN" | "CLAUDE_
       return {
         bin: config.CLAUDE_BIN,
         args: [
-          "-p", task,
+          "-p",
           "--output-format", "stream-json",
           "--verbose",
           "--model", model,
           "--permission-mode", options.permissionMode ?? config.CLAUDE_PERMISSION_MODE,
+          "--", task,
         ],
       };
     },
@@ -47,12 +48,13 @@ export function createClaudeAdapter(config: Pick<Config, "CLAUDE_BIN" | "CLAUDE_
         case "system":
           out.push({
             type: "system",
-            payload: { subtype: msg.subtype, model: msg.model, cwd: msg.cwd, tools: msg.tools, raw: msg },
+            payload: { subtype: msg.subtype, model: msg.model, cwd: msg.cwd, tools: msg.tools },
             sessionId: msg.session_id,
           });
           break;
         case "assistant":
-          for (const b of msg.message?.content ?? []) {
+          for (const b of Array.isArray(msg.message?.content) ? msg.message.content : []) {
+            if (!b || typeof b !== "object") continue;
             if (b.type === "text") out.push({ type: "assistant_text", payload: { text: b.text } });
             else if (b.type === "tool_use")
               out.push({ type: "tool_use", payload: { id: b.id, name: b.name, input: b.input } });
@@ -60,7 +62,7 @@ export function createClaudeAdapter(config: Pick<Config, "CLAUDE_BIN" | "CLAUDE_
           break;
         case "user":
           for (const b of Array.isArray(msg.message?.content) ? msg.message.content : []) {
-            if (b.type === "tool_result")
+            if (b && typeof b === "object" && b.type === "tool_result")
               out.push({
                 type: "tool_result",
                 payload: { toolUseId: b.tool_use_id, content: toolResultText(b.content), isError: b.is_error === true },
@@ -77,7 +79,6 @@ export function createClaudeAdapter(config: Pick<Config, "CLAUDE_BIN" | "CLAUDE_
               durationMs: msg.duration_ms,
               costUsd: msg.total_cost_usd,
               numTurns: msg.num_turns,
-              raw: msg,
             },
             sessionId: msg.session_id,
             final: {

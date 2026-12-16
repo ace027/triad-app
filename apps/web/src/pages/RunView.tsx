@@ -46,7 +46,14 @@ export function RunView() {
     };
   }, [id]);
 
+  const status = run?.status;
+  useEffect(() => {
+    if (status && status !== "queued" && status !== "running") setError("");
+  }, [status]);
+
   async function cancel() {
+    if (!window.confirm("Cancel this run? The agent process will be stopped.")) return;
+    setError("");
     setCancelling(true);
     try {
       setRun(await api<AgentRun>(`/api/runs/${id}/cancel`, { method: "POST" }));
@@ -87,7 +94,7 @@ export function RunView() {
               disabled={cancelling}
               className="min-h-11 rounded border border-red-800 px-4 text-red-400 hover:bg-red-950 disabled:opacity-60"
             >
-              Cancel
+              {cancelling ? "Cancelling…" : "Cancel"}
             </button>
           )}
         </div>

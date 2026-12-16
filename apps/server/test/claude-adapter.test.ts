@@ -11,9 +11,9 @@ describe("claude adapter", () => {
   it("builds exact args", () => {
     expect(adapter.buildCommand({ task: "t", model: "m", cwd: "/x", options: {} })).toEqual({
       bin: "claude",
-      args: ["-p", "t", "--output-format", "stream-json", "--verbose", "--model", "m", "--permission-mode", "acceptEdits"],
+      args: ["-p", "--output-format", "stream-json", "--verbose", "--model", "m", "--permission-mode", "acceptEdits", "--", "t"],
     });
-    expect(adapter.buildCommand({ task: "t", model: "m", cwd: "/x", options: { permissionMode: "plan" } }).args.at(-1)).toBe("plan");
+    expect(adapter.buildCommand({ task: "t", model: "m", cwd: "/x", options: { permissionMode: "plan" } }).args.at(-3)).toBe("plan");
   });
 
   it("maps fixture lines", () => {
@@ -51,5 +51,9 @@ describe("claude adapter", () => {
 
   it("throws for unknown adapters", () => {
     expect(() => getAdapter("codex", config)).toThrow();
+  });
+  it("puts a dash-leading task after --", () => {
+    const args = adapter.buildCommand({ task: "--x", model: "m", cwd: "/x", options: {} }).args;
+    expect(args.slice(-2)).toEqual(["--", "--x"]);
   });
 });
