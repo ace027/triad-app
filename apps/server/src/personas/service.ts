@@ -1,4 +1,4 @@
-import { asc, and, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { CreatePersonaInput, UpdatePersonaInput, type Persona } from "@agenthub/shared";
 import type { Db } from "../db/client.ts";
