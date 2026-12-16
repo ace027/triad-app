@@ -2,12 +2,12 @@
 
 ## Current Position
 - **Phase**: 3 of 5 (executing)
-- **Status**: Phase 3 executing — Plan 03-02 complete
-- **Last Activity**: Plan 03-02 execution (2026-12-16)
+- **Status**: Phase 3 executing — Plan 03-04 failed
+- **Last Activity**: Plan 03-04 execution (2026-12-16)
 
 ## Progress
 ```
-[##########..........] 52% — 10/19 plans complete
+[###########.........] 57% — 11/19 plans complete
 ```
 
 ## Recent Decisions
@@ -45,3 +45,5 @@ Run `/triad:build` to execute Phase 3: Personas, Codex and Worktrees
 (build started 2026-12-16)
 - Plan 03-01 (Wave 1): Personas and settings: data, seeds and API — Complete
 - Plan 03-02 (Wave 1): Codex adapter and persona-aware adapters — Complete
+- Plan 03-03 (Wave 2): Worktrees, scheduler and diff API — Complete
+- Plan 03-04 (Wave 2): Personas, Settings and project run UI — PARTIAL: The Personas and Settings pages, the persona-aware StartRunForm, and the queue position and diff views on runs are written. Typecheck and build pass. I could not check the new screens in a browser, be
