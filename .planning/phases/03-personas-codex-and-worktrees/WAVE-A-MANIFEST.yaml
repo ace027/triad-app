@@ -1,0 +1,17 @@
+wave: A
+phase: 3
+status: failed
+timestamp: "2026-12-16T02:26:10Z"
+service_groups:
+  backend:
+    status: complete
+    plans: [03-01, 03-03]
+    files: [apps/server/drizzle/0003_brown_hobgoblin.sql, apps/server/drizzle/meta/0003_snapshot.json, apps/server/drizzle/meta/_journal.json, apps/server/src/app.ts, apps/server/src/db/schema.ts, apps/server/src/personas/routes.ts, apps/server/src/personas/seed.ts, apps/server/src/personas/service.ts, apps/server/src/settings/routes.ts, apps/server/src/settings/service.ts, apps/server/test/personas.test.ts, apps/server/test/settings.test.ts, packages/shared/src/index.ts, packages/shared/src/personas.ts, packages/shared/src/settings.ts, apps/server/src/runs/manager.ts, apps/server/src/runs/routes.ts, apps/server/src/runs/worktree.ts, apps/server/test/fixtures/fake-claude.sh, apps/server/test/runs.test.ts, apps/server/test/scheduler.test.ts, packages/shared/src/runs.ts]
+  mixed:
+    status: complete
+    plans: [03-02]
+    files: [.env.example, apps/server/src/adapters/claude.ts, apps/server/src/adapters/codex.ts, apps/server/src/adapters/index.ts, apps/server/src/config.ts, apps/server/test/claude-adapter.test.ts, apps/server/test/codex-adapter.test.ts, apps/server/test/fixtures/codex-stream.jsonl, docker-compose.yml, packages/shared/src/adapter.ts]
+  frontend:
+    status: failed
+    plans: [03-04]
+    files: [apps/web/src/App.tsx, apps/web/src/components/Layout.tsx, apps/web/src/components/PersonaForm.tsx, apps/web/src/components/RunDiff.tsx, apps/web/src/components/RunList.tsx, apps/web/src/components/StartRunForm.tsx, apps/web/src/pages/Personas.tsx, apps/web/src/pages/RunView.tsx, apps/web/src/pages/Settings.tsx]
