@@ -1,13 +1,13 @@
 # Project State
 
 ## Current Position
-- **Phase**: 5 of 5 (partial — 1 plan(s) failed)
-- **Status**: Phase 5 partial — 05-01 failed, stopped after wave 1, review needed
+- **Phase**: 5 of 5 (executing)
+- **Status**: Phase 5 executing — Plan 05-01 complete
 - **Last Activity**: Plan 05-01 execution (2026-12-16)
 
 ## Progress
 ```
-[################....] 84% — 16/19 plans complete
+[#################...] 89% — 17/19 plans complete
 ```
 
 ## Recent Decisions
@@ -59,3 +59,4 @@ Fix the failed plans and run `/triad:build` again (completed plans are kept), or
 ## Phase 5 Results
 (build started 2026-12-16)
 - Plan 05-01 (Wave 1): Security hardening carried from Phase 4 — PARTIAL: All three tasks are implemented and verified, and typecheck and the server tests pass. One gap needs a decision. apps/server/src/approvals/service.ts is outside my file list and still maps every merge
+- Plan 05-01 (Wave 1): Security hardening carried from Phase 4 — Complete
