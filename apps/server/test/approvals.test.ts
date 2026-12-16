@@ -196,11 +196,10 @@ describe("approvals", () => {
     const done = res.json() as Approval;
     expect(done.status).toBe("executed");
     expect(app.db.select().from(projects).where(eq(projects.name, "Fresh")).get()).toBeTruthy();
-    // a second request for the same name fails, with the error code
-    const b = app.approvals.createProjectRequest({ name: "Fresh" }, null);
-    const failed = (await app.inject({ method: "POST", url: `/api/approvals/${b.id}/approve`, headers })).json() as Approval;
-    expect(failed.status).toBe("failed");
-    expect(failed.result).toMatchObject({ error: "name_taken" });
+    // a second request for the same name is refused at request time with 409 slug_taken
+    expect(() => app.approvals.createProjectRequest({ name: "Fresh" }, null)).toThrow(
+      expect.objectContaining({ statusCode: 409, code: "slug_taken" }),
+    );
   });
 
   it("a pending approval older than 24h reads expired and cannot be approved", async () => {
