@@ -1,17 +1,29 @@
 wave: A
 phase: 1
-status: failed
-timestamp: "2026-12-16T01:45:09Z"
+status: complete
+timestamp: "2026-12-16T01:48:14Z"
 service_groups:
   mixed:
     status: complete
     plans: [01-01, 01-03]
-    files: [.gitignore, .npmrc, apps/server/drizzle.config.ts, apps/server/drizzle/0000_giant_forgotten_one.sql, apps/server/drizzle/meta/0000_snapshot.json, apps/server/drizzle/meta/_journal.json, apps/server/package.json, apps/server/scripts/hash-password.ts, apps/server/src/app.ts, apps/server/src/auth.ts, apps/server/src/config.ts, apps/server/src/db/client.ts, apps/server/src/db/schema.ts, apps/server/src/index.ts, apps/server/src/password.ts, apps/server/test/auth.test.ts, apps/server/test/helpers.ts, apps/server/tsconfig.json, apps/server/vitest.config.ts, package.json, packages/shared/package.json, packages/shared/src/index.ts, packages/shared/src/projects.ts, packages/shared/tsconfig.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json, apps/web/index.html, apps/web/package.json, apps/web/public/apple-touch-icon.png, apps/web/public/icon-192.png, apps/web/public/icon-512.png, apps/web/public/icon.svg, apps/web/src/App.tsx, apps/web/src/api.ts, apps/web/src/components/CreateProjectForm.tsx, apps/web/src/components/Layout.tsx, apps/web/src/components/ProjectCard.tsx, apps/web/src/index.css, apps/web/src/main.tsx, apps/web/src/pages/Dashboard.tsx, apps/web/src/pages/Login.tsx, apps/web/src/pages/ProjectDetail.tsx, apps/web/tsconfig.json, apps/web/vite.config.ts]
-  backend:
-    status: failed
-    plans: [01-02]
-    files: [apps/server/src/app.ts, apps/server/src/projects/git.ts, apps/server/src/projects/routes.ts, apps/server/src/projects/service.ts, apps/server/src/projects/slug.ts, apps/server/test/fixtures/fake-gh.sh, apps/server/test/projects.test.ts]
-  default:
-    status: failed
-    plans: [01-04]
     files: []
+  backend:
+    status: complete
+    plans: [01-02]
+    files: []
+  default:
+    status: complete
+    plans: [01-04]
+    files: [.dockerignore, .env.example, Dockerfile, README.md, docker-compose.yml, scripts/check-compose.sh]
+analysis_findings:
+  count: 20
+  by_agent:
+    engineering-backend-architect: {blockers: 1, warnings: 8}
+    engineering-security-engineer: {blockers: 0, warnings: 11}
+outputs:
+  total_files: 6
+  total_plans: 4
+  passed: 4
+  failed: 0
+gate: architecture
+gate_status: pending
