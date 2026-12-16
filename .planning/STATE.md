@@ -1,8 +1,8 @@
 # Project State
 
 ## Current Position
-- **Phase**: 3 of 5 (executing)
-- **Status**: Phase 3 executing — Plan 03-04 complete
+- **Phase**: 3 of 5 (executed, pending review)
+- **Status**: Phase 3 complete — all plans executed successfully
 - **Last Activity**: Plan 03-04 execution (2026-12-16)
 
 ## Progress
@@ -22,7 +22,7 @@
 - Approval-gated MCP tools return pending and create an Approval row
 
 ## Next Action
-Run `/triad:build` to execute Phase 3: Personas, Codex and Worktrees
+Run `/triad:review` to verify Phase 3: Personas, Codex and Worktrees
 
 ## Phase 1 Results
 (build started 2026-12-16)
