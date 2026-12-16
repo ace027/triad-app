@@ -1,13 +1,13 @@
 # Project State
 
 ## Current Position
-- **Phase**: 4 of 5 (planned)
-- **Status**: Phase 4 planned -- 4 plans across 3 waves
-- **Last Activity**: Phase 4 planning (2026-12-16)
+- **Phase**: 4 of 5 (executing)
+- **Status**: Phase 4 executing — Plan 04-01 complete
+- **Last Activity**: Plan 04-01 execution (2026-12-16)
 
 ## Progress
 ```
-[############........] 63% — 12/19 plans complete
+[#############.......] 68% — 13/19 plans complete
 ```
 
 ## Recent Decisions
@@ -48,3 +48,7 @@ Run `/triad:build` to execute Phase 4: Orchestrator
 - Plan 03-03 (Wave 2): Worktrees, scheduler and diff API — Complete
 - Plan 03-04 (Wave 2): Personas, Settings and project run UI — PARTIAL: The Personas and Settings pages, the persona-aware StartRunForm, and the queue position and diff views on runs are written. Typecheck and build pass. I could not check the new screens in a browser, be
 - Plan 03-04 (Wave 2): Personas, Settings and project run UI — Complete
+
+## Phase 4 Results
+(build started 2026-12-16)
+- Plan 04-01 (Wave 1): Approvals, merge and chat data layer — Complete with Warnings
