@@ -1,9 +1,9 @@
 # Project State
 
 ## Current Position
-- **Phase**: 5 of 5 (planned)
-- **Status**: Phase 5 planned -- 3 plans across 3 waves
-- **Last Activity**: Phase 5 planning (2026-12-16)
+- **Phase**: 5 of 5 (executing)
+- **Status**: Phase 5 executing — Plan 05-01 failed
+- **Last Activity**: Plan 05-01 execution (2026-12-16)
 
 ## Progress
 ```
@@ -55,3 +55,7 @@ Run `/triad:build` to execute Phase 5: New Project from Chat
 - Plan 04-02 (Wave 2): MCP server, tokens and app tools — Complete
 - Plan 04-04 (Wave 2): Orchestrator chat UI, approval cards and merge button — Complete
 - Plan 04-03 (Wave 3): Orchestrator chat engine and API — Complete
+
+## Phase 5 Results
+(build started 2026-12-16)
+- Plan 05-01 (Wave 1): Security hardening carried from Phase 4 — PARTIAL: All three tasks are implemented and verified, and typecheck and the server tests pass. One gap needs a decision. apps/server/src/approvals/service.ts is outside my file list and still maps every merge
