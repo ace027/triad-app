@@ -1,18 +1,23 @@
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
+import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance } from "fastify";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { authPlugin } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { openDb, type Db } from "./db/client.ts";
+import { getAdapter } from "./adapters/index.ts";
 import { projectRoutes } from "./projects/routes.ts";
+import { RunManager } from "./runs/manager.ts";
+import { runRoutes } from "./runs/routes.ts";
 
 declare module "fastify" {
   interface FastifyInstance {
     db: Db;
     config: Config;
+    runs: RunManager;
   }
 }
 
@@ -22,15 +27,21 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   const { db, sqlite } = openDb(config.DATA_DIR);
   app.decorate("db", db);
   app.decorate("config", config);
+  const runs = new RunManager({ db, config, getAdapter, log: app.log });
+  runs.reconcile();
+  app.decorate("runs", runs);
   app.addHook("onClose", async () => {
+    await runs.shutdown();
     sqlite.close();
   });
 
   await app.register(cookie, { secret: config.SESSION_SECRET });
   await app.register(rateLimit, { global: false });
   await app.register(authPlugin, { config });
+  await app.register(websocket);
 
   await app.register(projectRoutes);
+  await app.register(runRoutes);
 
   app.get("/api/health", async () => ({ ok: true }));
 
