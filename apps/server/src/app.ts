@@ -1,0 +1,44 @@
+import cookie from "@fastify/cookie";
+import rateLimit from "@fastify/rate-limit";
+import fastifyStatic from "@fastify/static";
+import Fastify, { type FastifyInstance } from "fastify";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { authPlugin } from "./auth.ts";
+import type { Config } from "./config.ts";
+import { openDb, type Db } from "./db/client.ts";
+
+declare module "fastify" {
+  interface FastifyInstance {
+    db: Db;
+    config: Config;
+  }
+}
+
+export async function buildApp(config: Config): Promise<FastifyInstance> {
+  const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
+
+  const { db, sqlite } = openDb(config.DATA_DIR);
+  app.decorate("db", db);
+  app.decorate("config", config);
+  app.addHook("onClose", async () => {
+    sqlite.close();
+  });
+
+  await app.register(cookie, { secret: config.SESSION_SECRET });
+  await app.register(rateLimit, { global: false });
+  await app.register(authPlugin, { config });
+
+  app.get("/api/health", async () => ({ ok: true }));
+
+  const hasWeb = existsSync(join(config.WEB_DIST, "index.html"));
+  if (hasWeb) await app.register(fastifyStatic, { root: config.WEB_DIST });
+
+  app.setNotFoundHandler((req, reply) => {
+    const isApi = req.url === "/api" || req.url.startsWith("/api/");
+    if (hasWeb && req.method === "GET" && !isApi) return reply.sendFile("index.html");
+    return reply.code(404).send({ error: "not_found" });
+  });
+
+  return app;
+}
