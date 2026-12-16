@@ -34,8 +34,9 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   seedPersonas(db);
   app.decorate("onCapsChanged", () => {});
   const runs = new RunManager({ db, config, getAdapter, log: app.log });
-  runs.reconcile();
   app.decorate("runs", runs);
+  app.onCapsChanged = () => app.runs.pump();
+  runs.reconcile();
   app.addHook("onClose", async () => {
     await runs.shutdown();
     sqlite.close();

@@ -29,4 +29,19 @@ case "$mode" in
   env)
     env > "$arg"
     ;;
+  write)
+    # creates the file $arg in cwd, then prints the ok stream
+    echo "written by fake claude" > "$arg"
+    while IFS= read -r line || [ -n "$line" ]; do
+      printf '%s\n' "$line"
+    done < "$dir/claude-stream.jsonl"
+    ;;
+  sleep)
+    echo '{"type":"system","subtype":"init","session_id":"sess-s","cwd":"/work","model":"m","tools":[]}'
+    sleep "$arg"
+    echo '{"type":"result","subtype":"success","is_error":false,"result":"slept","session_id":"sess-s"}'
+    ;;
+  pwd)
+    pwd > "$arg"
+    ;;
 esac

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MODEL_PATTERN } from "./personas.ts";
 
 export const RunStatus = z.enum(["queued", "running", "succeeded", "failed", "cancelled", "interrupted"]);
 export type RunStatus = z.infer<typeof RunStatus>;
@@ -26,7 +27,8 @@ export const AgentRunSchema = z.object({
 
 export const StartRunInput = z.object({
   task: z.string().min(1).max(20000),
-  model: z.string().min(1).max(200),
+  personaId: z.string().min(1).max(100),
+  model: z.string().regex(MODEL_PATTERN).optional(),
 });
 
 export const RunEventType = z.enum([

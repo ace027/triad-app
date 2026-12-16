@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { projects } from "../db/schema.ts";
 import { RunError } from "./manager.ts";
+import { currentBranch, diffForBranch } from "./worktree.ts";
 import { registerStream } from "./stream.ts";
 
 const EventsQuery = z.object({
@@ -40,8 +41,22 @@ export async function runRoutes(app: FastifyInstance) {
 
   app.get("/api/runs", async (req) => app.runs.list(parse(ListQuery, req.query)));
 
-  app.get<{ Params: { id: string } }>("/api/runs/:id", async (req, reply) =>
-    app.runs.get(req.params.id) ?? reply.code(404).send(notFound));
+  app.get<{ Params: { id: string } }>("/api/runs/:id", async (req, reply) => {
+    const run = app.runs.get(req.params.id);
+    if (!run) return reply.code(404).send(notFound);
+    return { ...run, queuePosition: app.runs.queuePosition(run.id) };
+  });
+
+  app.get<{ Params: { id: string } }>("/api/runs/:id/diff", async (req, reply) => {
+    const run = app.runs.get(req.params.id);
+    if (!run?.branch || !run.worktreePath) return reply.code(404).send(notFound);
+    const project = app.db.select().from(projects).where(eq(projects.id, run.projectId)).get();
+    if (!project) return reply.code(404).send(notFound);
+    // shortcut: base is the repo's current branch, not stored per run; store it if the repo HEAD can move.
+    const base = await currentBranch(app.config, project.repoPath);
+    const d = await diffForBranch(app.config, project.repoPath, base, run.branch);
+    return { branch: run.branch, base, worktreePath: run.worktreePath, ...d };
+  });
 
   app.get<{ Params: { id: string } }>("/api/runs/:id/events", async (req, reply) => {
     if (!app.runs.get(req.params.id)) return reply.code(404).send(notFound);

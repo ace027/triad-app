@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AgentRun, RunEvent, StreamMessage } from "@agenthub/shared";
 import { afterEach, describe, expect, it } from "vitest";
-import { agentRuns } from "../src/db/schema.ts";
+import { eq } from "drizzle-orm";
+import { agentRuns, personas } from "../src/db/schema.ts";
 import { makeRunApp } from "./helpers.ts";
 
 const apps: Array<{ close(): Promise<unknown> }> = [];
@@ -20,8 +21,9 @@ async function setup(extraEnv: Record<string, string> = {}) {
   const headers = { cookie: await login() };
   const created = await app.inject({ method: "POST", url: "/api/projects", headers, payload: { name: "Proj" } });
   const project = created.json() as { id: string };
+  const coder = (app.db.select().from(personas).where(eq(personas.name, "Coder")).get())!;
   const start = async (task: string) => {
-    const res = await app.inject({ method: "POST", url: `/api/projects/${project.id}/runs`, headers, payload: { task, model: "sonnet" } });
+    const res = await app.inject({ method: "POST", url: `/api/projects/${project.id}/runs`, headers, payload: { task, personaId: coder.id } });
     return { res, run: res.json() as AgentRun };
   };
   const get = async (id: string) => (await app.inject({ method: "GET", url: `/api/runs/${id}`, headers })).json() as AgentRun;
@@ -43,7 +45,7 @@ async function setup(extraEnv: Record<string, string> = {}) {
 describe("run engine", () => {
   it("requires auth", async () => {
     const { app, project } = await setup();
-    const res = await app.inject({ method: "POST", url: `/api/projects/${project.id}/runs`, payload: { task: "ok", model: "m" } });
+    const res = await app.inject({ method: "POST", url: `/api/projects/${project.id}/runs`, payload: { task: "ok", personaId: "x" } });
     expect(res.statusCode).toBe(401);
   });
 
@@ -52,7 +54,7 @@ describe("run engine", () => {
     const bad = await app.inject({ method: "POST", url: `/api/projects/${project.id}/runs`, headers, payload: { task: "" } });
     expect(bad.statusCode).toBe(400);
     const missing = await app.inject({
-      method: "POST", url: "/api/projects/00000000-0000-4000-8000-000000000000/runs", headers, payload: { task: "ok", model: "m" },
+      method: "POST", url: "/api/projects/00000000-0000-4000-8000-000000000000/runs", headers, payload: { task: "ok", personaId: "x" },
     });
     expect(missing.statusCode).toBe(404);
   });
@@ -96,16 +98,6 @@ describe("run engine", () => {
     expect((await done(run.id)).exitCode).toBe(2);
     const evs = await events(run.id);
     expect(evs.find((e) => e.type === "stderr")?.payload).toEqual({ text: "something went wrong" });
-  });
-
-  it("second start while running is 409", async () => {
-    const { app, headers, start, done } = await setup();
-    const { run } = await start("hang");
-    const second = await start("ok");
-    expect(second.res.statusCode).toBe(409);
-    expect(second.res.json()).toMatchObject({ error: "run_active" });
-    await app.inject({ method: "POST", url: `/api/runs/${run.id}/cancel`, headers });
-    await done(run.id);
   });
 
   it("cancel kills a SIGTERM-ignoring process group within grace", async () => {

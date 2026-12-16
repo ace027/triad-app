@@ -28,3 +28,4 @@ Managed by memory-manager skill. Do not edit manually unless pruning old records
 | O-019 | 2026-12-16 | claude/great-volta-f6g86q | 2 | 02-00 | design-ui-designer | quality-review | success | 5 | review, design | Phase 2 review PASSED in 3 cycle(s), 5 finding(s) |
 | O-020 | 2026-12-16 | claude/great-volta-f6g86q | 3 | 03-01 | engineering-backend-architect | implementation | success | 2 | personas-codex-and-worktrees, engineering | Personas and settings: data, seeds and API: Complete |
 | O-021 | 2026-12-16 | claude/great-volta-f6g86q | 3 | 03-02 | engineering-ai-engineer | implementation | success | 3 | personas-codex-and-worktrees, engineering | Codex adapter and persona-aware adapters: Complete |
+| O-022 | 2026-12-16 | claude/great-volta-f6g86q | 3 | 03-03 | engineering-backend-architect | implementation | success | 2 | personas-codex-and-worktrees, engineering | Worktrees, scheduler and diff API: Complete |
