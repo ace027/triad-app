@@ -10,9 +10,9 @@
 
 | Candidate | Semantic | Heuristic | Memory | Total | Source |
 |-----------|----------|-----------|--------|-------|--------|
-| engineering-infrastructure-devops | — | 25 | 0 | 25 | heuristic |
-| engineering-senior-developer | — | 21 | 0 | 21 | heuristic |
-| testing-qa-verification-specialist | — | 14 | 0 | 14 | heuristic |
+| engineering-infrastructure-devops | — | 29 | 0 | 29 | heuristic |
+| engineering-senior-developer | — | 23 | 0 | 23 | heuristic |
+| engineering-backend-architect | — | 13 | 3.67 | 16.67 | heuristic |
 
 - **Task type detected**: implementation
 - **Confidence**: HIGH
@@ -20,9 +20,9 @@
 - **Model tier**: sonnet
 
 ## Completed Tasks
-- [x] Task 1: Dockerfile (done)
-- [x] Task 2: Compose, env example and static check (done)
-- [x] Task 3: README runbook (done)
+- [x] Task 1: Dockerfile and .dockerignore revision (done)
+- [x] Task 2: Compose, env example, preflight and check script (done)
+- [x] Task 3: README runbook revision (done)
 
 ## Files Modified
 - `.dockerignore`
@@ -31,29 +31,32 @@
 - `README.md`
 - `docker-compose.yml`
 - `scripts/check-compose.sh`
+- `scripts/preflight.sh`
 
 ## Verification Results
-9/9 verification commands passed (run by Triad after the agent finished).
+14/14 verification commands passed (run by Triad after the agent finished).
 
 ## Verification Commands
 | Command | Exit Code | Result |
 |---------|-----------|--------|
 | `bash scripts/check-compose.sh` | 0 | PASS |
+| `bash -n scripts/preflight.sh` | 0 | PASS |
 | `pnpm typecheck` | 0 | PASS |
 | `pnpm test` | 0 | PASS |
-| `test -f Dockerfile` | 0 | PASS |
-| `grep -q '@anthropic-ai/claude-code' Dockerfile` | 0 | PASS |
-| `grep -q '@openai/codex' Dockerfile` | 0 | PASS |
-| `grep -q 'gh auth git-credential' Dockerfile` | 0 | PASS |
-| `grep -q 'Twingate' README.md` | 0 | PASS |
-| `grep -q 'hash-password' README.md` | 0 | PASS |
+| `grep -Eq 'claude-code@\$\{?CLAUDE_CODE_VERSION' Dockerfile` | 0 | PASS |
+| `grep -Eq 'codex@\$\{?CODEX_VERSION' Dockerfile` | 0 | PASS |
+| `grep -q '"node", *"--import", *"tsx"' Dockerfile` | 0 | PASS |
+| `grep -q '^\*\*/\.env\*' .dockerignore` | 0 | PASS |
+| `test -x scripts/preflight.sh` | 0 | PASS |
+| `! grep -Eq '^[A-Z_]+=[^#]*[[:space:]]#' .env.example` | 0 | PASS |
+| `test ! -e .env \|\| git diff --quiet -- .env` | 0 | PASS |
+| `grep -q 'preflight.sh' README.md` | 0 | PASS |
+| `grep -q 'Security notes' README.md` | 0 | PASS |
+| `grep -q 'CLAUDE_CODE_VERSION' README.md` | 0 | PASS |
 
 ## Key Decisions
-- check-compose.sh appends placeholder TWINGATE_* values to its temp env file, because compose requires them and .env.example leaves them blank.
-- check-compose.sh copies .env.example to .env if .env is missing, because env_file needs it to exist, and removes it afterwards.
-- HOST_UID, HOST_GID, HOST_HOME and the TWINGATE_* vars use `${VAR:?msg}` so compose fails with a clear message when they are unset.
-- AUTH_PASSWORD_HASH must be single-quoted in .env so `$` is not interpolated; the README and .env.example say so.
-- The runtime image copies the whole /app from the build stage, dev dependencies included, so tsx and hash-password work in the container.
+- The pinned versions come from `npm view`.
+- The `docker build` and `preflight.sh` runtime paths were not run.
 
 ## Issues Encountered
 (none)
@@ -62,13 +65,13 @@
 (none)
 
 ## Handoff Context
-- **Key outputs**: .dockerignore; .env.example; Dockerfile; README.md; docker-compose.yml; scripts/check-compose.sh
-- **Decisions made**: check-compose.sh appends placeholder TWINGATE_* values to its temp env file, because compose requires them and .env.example leaves them blank.; check-compose.sh copies .env.example to .env if .env is missing, because env_file needs it to exist, and removes it afterwards.; HOST_UID, HOST_GID, HOST_HOME and the TWINGATE_* vars use `${VAR:?msg}` so compose fails with a clear message when they are unset.; AUTH_PASSWORD_HASH must be single-quoted in .env so `$` is not interpolated; the README and .env.example say so.; The runtime image copies the whole /app from the build stage, dev dependencies included, so tsx and hash-password work in the container.
+- **Key outputs**: .dockerignore; .env.example; Dockerfile; README.md; docker-compose.yml; scripts/check-compose.sh; scripts/preflight.sh
+- **Decisions made**: The pinned versions come from `npm view`.; The `docker build` and `preflight.sh` runtime paths were not run.
 - **Open questions**: (none)
-- **Conventions established**: The app is reached at http://agenthub:3000 through Twingate, using the compose network alias `agenthub`.; COOKIE_SECURE stays false in the example because Twingate serves plain http; set it true only if HTTPS is added.
+- **Conventions established**: `docker compose up` needs `./scripts/preflight.sh` run first, because the mounts use `create_host_path: false`.
 
 ## Requirements Covered
 - REQ-01
 
 ## Token Usage
-6 requests, 190983 input tokens (162547 cached), 5725 output tokens, $0.1608
+7 requests, 253522 input tokens (220246 cached), 6371 output tokens, $0.1909

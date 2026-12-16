@@ -19,7 +19,9 @@ cp .env.example .env
 Edit `.env`:
 
 - `HOST_UID=$(id -u)`, `HOST_GID=$(id -g)`, `HOST_HOME=$HOME` (write the values, not the commands).
-- `AUTH_PASSWORD_HASH`: run `pnpm --filter @agenthub/server hash-password`, or without local Node: `docker compose run --rm agenthub pnpm --filter @agenthub/server hash-password`. Put the output in single quotes.
+- `AUTH_PASSWORD_HASH`: hash the password without shell history, typing it at the prompt:
+  `docker build -t agenthub:local . && docker run --rm -it agenthub:local node --import tsx scripts/hash-password.ts`
+  Paste the output into `.env` in single quotes.
 - `SESSION_SECRET`: `openssl rand -hex 32`.
 - `GH_TOKEN` (the PAT) and `GITHUB_OWNER` (your GitHub user).
 - `TWINGATE_NETWORK`, `TWINGATE_ACCESS_TOKEN`, `TWINGATE_REFRESH_TOKEN`: from the Twingate admin console.
@@ -33,6 +35,7 @@ Edit `.env`:
 ## Run
 
 ```sh
+./scripts/preflight.sh         # checks .env, host logins and ./data
 docker compose up -d --build   # start / update after git pull
 docker compose logs -f         # logs
 docker compose down            # stop
@@ -41,9 +44,17 @@ docker compose down            # stop
 ## Verify
 
 - No published ports: `docker compose ps` shows no port mappings and `ss -tlnp` shows nothing listening on 3000 on the host.
-- Log in with your password, then create a project.
+- From a Twingate-connected device, open `http://agenthub:3000` and log in, then create a project.
 - Install the PWA from the phone browser menu ("Add to Home screen").
 - Static check of the compose file: `bash scripts/check-compose.sh`.
+
+## Security notes
+
+- The container mounts your host Claude and Codex logins read-write, so agents act with your subscriptions (by design).
+- Twingate tokens stay in the connector container; the app never receives them.
+- The cookie is not Secure because Twingate is the transport; set `COOKIE_SECURE=true` if you add TLS.
+- The container runs as your UID with `cap_drop: ALL` and `no-new-privileges`. `/data` and `/home/agenthub` are world-writable and git `safe.directory` is `*` so an arbitrary host UID works; this is acceptable for a single-user container.
+- To upgrade the CLIs, bump the `CLAUDE_CODE_VERSION` and `CODEX_VERSION` build args in the Dockerfile and rebuild.
 
 ## Development
 

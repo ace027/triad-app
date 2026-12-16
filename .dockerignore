@@ -1,7 +1,15 @@
 node_modules
 **/node_modules
 data
-.env
 .git
 .planning
-apps/web/dist
+**/.env*
+!.env.example
+**/dist
+*.db
+coverage
+*.log
+.claude
+.codex
+*.pem
+*.key
