@@ -1,0 +1,74 @@
+# No ports are published: the app is reachable only through the Twingate connector.
+# Compose reads .env only for ${} interpolation; the app gets just the allowlist below.
+services:
+  agenthub:
+    build: .
+    image: agenthub:local
+    user: "${HOST_UID:?set HOST_UID}:${HOST_GID:?set HOST_GID}"
+    init: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - "3000"
+    restart: unless-stopped
+    environment:
+      PORT: ${PORT:-3000}
+      HOST: ${HOST:-0.0.0.0}
+      DATA_DIR: ${DATA_DIR:-/data}
+      AUTH_PASSWORD_HASH: ${AUTH_PASSWORD_HASH:?set AUTH_PASSWORD_HASH}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      GITHUB_ENABLED: ${GITHUB_ENABLED:-true}
+      GITHUB_OWNER: ${GITHUB_OWNER:-}
+      GH_BIN: ${GH_BIN:-gh}
+      GIT_BIN: ${GIT_BIN:-git}
+      WEB_DIST: ${WEB_DIST:-/app/apps/web/dist}
+      GH_TOKEN: ${GH_TOKEN:-}
+      CLAUDE_BIN: ${CLAUDE_BIN:-claude}
+      CLAUDE_PERMISSION_MODE: ${CLAUDE_PERMISSION_MODE:-acceptEdits}
+      RUN_KILL_GRACE_MS: ${RUN_KILL_GRACE_MS:-5000}
+      CODEX_BIN: ${CODEX_BIN:-codex}
+      CODEX_SANDBOX: ${CODEX_SANDBOX:-workspace-write}
+    volumes:
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOST_HOME:?set HOST_HOME}/.claude
+        target: /home/agenthub/.claude
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOST_HOME}/.claude.json
+        target: /home/agenthub/.claude.json
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOST_HOME}/.codex
+        target: /home/agenthub/.codex
+        bind:
+          create_host_path: false
+    networks:
+      agenthub:
+        aliases:
+          - agenthub
+
+  twingate:
+    image: twingate/connector:1
+    environment:
+      TWINGATE_NETWORK: ${TWINGATE_NETWORK:?set TWINGATE_NETWORK}
+      TWINGATE_ACCESS_TOKEN: ${TWINGATE_ACCESS_TOKEN:?set TWINGATE_ACCESS_TOKEN}
+      TWINGATE_REFRESH_TOKEN: ${TWINGATE_REFRESH_TOKEN:?set TWINGATE_REFRESH_TOKEN}
+      TWINGATE_LABEL_HOSTNAME: ${TWINGATE_LABEL_HOSTNAME:-agenthub-vm}
+    depends_on:
+      agenthub:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - agenthub
+
+networks:
+  agenthub:

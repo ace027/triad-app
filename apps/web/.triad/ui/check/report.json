@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "status": "ran",
+  "routes": [
+    "/runs/x"
+  ],
+  "widths": [
+    1280,
+    390
+  ],
+  "pages": [
+    {
+      "route": "/runs/x",
+      "width": 1280,
+      "screenshot": ".triad/ui/check/runs-x-1280.png",
+      "steps": [],
+      "problems": {
+        "consoleErrors": [
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        ],
+        "pageErrors": [],
+        "failedRequests": [
+          "500 http://127.0.0.1:4173/api/auth/me"
+        ],
+        "overflowX": [],
+        "offscreen": [],
+        "overlaps": [],
+        "clipped": [],
+        "brokenImages": [],
+        "unnamed": [],
+        "noAlt": [],
+        "unlabeled": [],
+        "lowContrast": [
+          "span.mb-1.block \"Password\" 2.1:1"
+        ],
+        "stepErrors": []
+      }
+    },
+    {
+      "route": "/runs/x",
+      "width": 390,
+      "screenshot": ".triad/ui/check/runs-x-390.png",
+      "steps": [],
+      "problems": {
+        "consoleErrors": [
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        ],
+        "pageErrors": [],
+        "failedRequests": [
+          "500 http://127.0.0.1:4173/api/auth/me"
+        ],
+        "overflowX": [],
+        "offscreen": [],
+        "overlaps": [],
+        "clipped": [],
+        "brokenImages": [],
+        "unnamed": [],
+        "noAlt": [],
+        "unlabeled": [],
+        "lowContrast": [
+          "span.mb-1.block \"Password\" 2.1:1"
+        ],
+        "stepErrors": []
+      }
+    }
+  ],
+  "url": "http://127.0.0.1:4173",
+  "installedPlaywright": false,
+  "issues": 10,
+  "createdAt": 1797387649325
+}

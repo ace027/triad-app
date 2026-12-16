@@ -1,0 +1,29 @@
+wave: A
+phase: 1
+status: complete
+timestamp: "2026-12-16T01:48:14Z"
+service_groups:
+  mixed:
+    status: complete
+    plans: [01-01, 01-03]
+    files: []
+  backend:
+    status: complete
+    plans: [01-02]
+    files: []
+  default:
+    status: complete
+    plans: [01-04]
+    files: [.dockerignore, .env.example, Dockerfile, README.md, docker-compose.yml, scripts/check-compose.sh]
+analysis_findings:
+  count: 20
+  by_agent:
+    engineering-backend-architect: {blockers: 1, warnings: 8}
+    engineering-security-engineer: {blockers: 0, warnings: 11}
+outputs:
+  total_files: 6
+  total_plans: 4
+  passed: 4
+  failed: 0
+gate: architecture
+gate_status: pending

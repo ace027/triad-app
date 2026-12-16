@@ -1,0 +1,22 @@
+
+  VITE v6.4.6  ready in 146 ms
+
+  ➜  Local:   http://127.0.0.1:4173/
+2:20:47 AM [vite] http proxy error: /api/auth/me
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)
+2:20:47 AM [vite] http proxy error: /api/auth/me
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)
+2:20:47 AM [vite] http proxy error: /api/auth/me
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)
+2:20:48 AM [vite] http proxy error: /api/auth/me
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)
+2:20:48 AM [vite] http proxy error: /api/auth/me
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)
+2:20:48 AM [vite] http proxy error: /api/auth/me
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)

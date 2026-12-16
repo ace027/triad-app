@@ -1,0 +1,5 @@
+{"type":"system","subtype":"init","session_id":"sess-1","cwd":"/work","model":"claude-sonnet-4-5","tools":["Write","Read"]}
+{"type":"assistant","message":{"content":[{"type":"text","text":"I will create the file."},{"type":"thinking","thinking":"hmm"},{"type":"tool_use","id":"tu_1","name":"Write","input":{"file_path":"a.txt","content":"hi"}}]},"session_id":"sess-1"}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu_1","content":"File created","is_error":false}]},"session_id":"sess-1"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Done."}]},"session_id":"sess-1"}
+{"type":"result","subtype":"success","is_error":false,"result":"Created a.txt","duration_ms":1234,"total_cost_usd":0.01,"num_turns":2,"session_id":"sess-1"}

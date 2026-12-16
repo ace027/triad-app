@@ -1,0 +1,29 @@
+wave: A
+phase: 3
+status: complete
+timestamp: "2026-12-16T02:30:58Z"
+service_groups:
+  backend:
+    status: complete
+    plans: [03-01, 03-03]
+    files: []
+  mixed:
+    status: complete
+    plans: [03-02]
+    files: []
+  frontend:
+    status: complete
+    plans: [03-04]
+    files: []
+analysis_findings:
+  count: 7
+  by_agent:
+    engineering-backend-architect: {blockers: 1, warnings: 1}
+    engineering-security-engineer: {blockers: 0, warnings: 5}
+outputs:
+  total_files: 0
+  total_plans: 4
+  passed: 4
+  failed: 0
+gate: architecture
+gate_status: passed
