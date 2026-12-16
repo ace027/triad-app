@@ -1,7 +1,7 @@
 import { buildApp } from "./app.ts";
-import { loadConfig } from "./config.ts";
+import { loadConfig, type Config } from "./config.ts";
 
-let config;
+let config: Config;
 try {
   config = loadConfig();
 } catch (err) {
