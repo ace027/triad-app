@@ -2,12 +2,12 @@
 
 ## Current Position
 - **Phase**: 4 of 5 (executing)
-- **Status**: Phase 4 executing — Plan 04-01 complete
-- **Last Activity**: Plan 04-01 execution (2026-12-16)
+- **Status**: Phase 4 executing — Plan 04-04 complete
+- **Last Activity**: Plan 04-04 execution (2026-12-16)
 
 ## Progress
 ```
-[#############.......] 68% — 13/19 plans complete
+[###############.....] 78% — 15/19 plans complete
 ```
 
 ## Recent Decisions
@@ -52,3 +52,5 @@ Run `/triad:build` to execute Phase 4: Orchestrator
 ## Phase 4 Results
 (build started 2026-12-16)
 - Plan 04-01 (Wave 1): Approvals, merge and chat data layer — Complete with Warnings
+- Plan 04-02 (Wave 2): MCP server, tokens and app tools — Complete
+- Plan 04-04 (Wave 2): Orchestrator chat UI, approval cards and merge button — Complete
