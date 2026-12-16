@@ -6,7 +6,7 @@
 - [x] Phase 2: Run Engine (3 plans)
 - [x] Phase 3: Personas, Codex and Worktrees (3 plans)
 - [x] Phase 4: Orchestrator (4 plans)
-- [ ] Phase 5: New Project from Chat (3 plans)
+- [x] Phase 5: New Project from Chat (3 plans)
 
 ## Phase Details
 
@@ -77,4 +77,4 @@
 | 2 | 4 | 4 | Complete |
 | 3 | 4 | 4 | Complete |
 | 4 | 4 | 4 | Complete |
-| 5 | 3 | 3 | Executed |
+| 5 | 3 | 3 | Complete |
