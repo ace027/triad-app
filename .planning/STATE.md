@@ -1,9 +1,9 @@
 # Project State
 
 ## Current Position
-- **Phase**: 0 of 5 (not started)
-- **Status**: Initialized — ready for `/triad:plan 1`
-- **Last Activity**: Project initialization (2026-12-15)
+- **Phase**: 1 of 5 (planned)
+- **Status**: Phase 1 planned -- 4 plans across 3 waves
+- **Last Activity**: Phase 1 planning (2026-12-16)
 
 ## Progress
 ```
@@ -22,4 +22,4 @@
 - Approval-gated MCP tools return pending and create an Approval row
 
 ## Next Action
-Run `/triad:plan 1` to begin Phase 1: Foundation
+Run `/triad:build` to execute Phase 1: Foundation
