@@ -2,12 +2,12 @@
 
 ## Current Position
 - **Phase**: 5 of 5 (executing)
-- **Status**: Phase 5 executing — Plan 05-02 complete
-- **Last Activity**: Plan 05-02 execution (2026-12-16)
+- **Status**: Phase 5 executing — Plan 05-03 complete
+- **Last Activity**: Plan 05-03 execution (2026-12-16)
 
 ## Progress
 ```
-[##################..] 94% — 18/19 plans complete
+[####################] 100% — 19/19 plans complete
 ```
 
 ## Recent Decisions
@@ -62,3 +62,4 @@ Fix the failed plans and run `/triad:build` again (completed plans are kept), or
 - Plan 05-01 (Wave 1): Security hardening carried from Phase 4 — Complete
 - Plan 05-02 (Wave 2): New project from chat: gated spec, atomic scaffold, dispatch — PARTIAL: The create_project/write_spec approval flow, the atomic scaffold, the orchestrator guide and the new tests are all in. Typecheck is clean. The full server suite has one failure, in a test outside my w
 - Plan 05-02 (Wave 2): New project from chat: gated spec, atomic scaffold, dispatch — Complete
+- Plan 05-03 (Wave 3): New-project and spec approval UI — Complete
