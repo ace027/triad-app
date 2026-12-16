@@ -73,7 +73,7 @@
 
 | Phase | Plans | Completed | Status |
 |-------|-------|-----------|--------|
-| 1 | 4 | 1 | In Progress |
+| 1 | 4 | 2 | Partial |
 | 2 | 3 | 0 | Pending |
 | 3 | 3 | 0 | Pending |
 | 4 | 4 | 0 | Pending |

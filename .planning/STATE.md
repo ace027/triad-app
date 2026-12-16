@@ -2,12 +2,12 @@
 
 ## Current Position
 - **Phase**: 1 of 5 (executing)
-- **Status**: Phase 1 executing — Plan 01-01 complete
-- **Last Activity**: Plan 01-01 execution (2026-12-16)
+- **Status**: Phase 1 executing — Plan 01-03 complete
+- **Last Activity**: Plan 01-03 execution (2026-12-16)
 
 ## Progress
 ```
-[#...................] 5% — 1/17 plans complete
+[##..................] 11% — 2/17 plans complete
 ```
 
 ## Recent Decisions
@@ -27,3 +27,5 @@ Run `/triad:build` to execute Phase 1: Foundation
 ## Phase 1 Results
 (build started 2026-12-16)
 - Plan 01-01 (Wave 1): Workspace, server core and auth — Complete
+- Plan 01-02 (Wave 2): Projects API with git and GitHub remote — PARTIAL: Projects CRUD is done in apps/server and wired behind auth. Create makes a git repo under DATA_DIR/repos/<slug> and, when GITHUB_ENABLED, a private gh remote. A gh failure returns 502 and leaves no fo
+- Plan 01-03 (Wave 2): Web app: login, dashboard, PWA — Complete
