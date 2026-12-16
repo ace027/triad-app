@@ -19,3 +19,5 @@ Managed by memory-manager skill. Do not edit manually unless pruning old records
 | O-010 | 2026-12-16 | claude/great-volta-f6g86q | 1 | 01-00 | testing-workflow-optimizer | quality-review | success | 5 | review, testing | Phase 1 review PASSED in 3 cycle(s), 13 finding(s) |
 | O-011 | 2026-12-16 | claude/great-volta-f6g86q | 2 | 02-01 | engineering-backend-architect | implementation | success | 2 | run-engine, engineering | Run model, adapter interface and claude adapter: Complete |
 | O-012 | 2026-12-16 | claude/great-volta-f6g86q | 2 | 02-02 | engineering-backend-architect | implementation | success | 2 | run-engine, engineering | RunManager, run API and WebSocket stream: Complete |
+| O-013 | 2026-12-16 | claude/great-volta-f6g86q | 2 | 02-03 | engineering-frontend-developer | implementation | failed | 5 | run-engine, engineering | Run UI: start, live log, cancel: Partial |
+| O-014 | 2026-12-16 | claude/great-volta-f6g86q | 2 | 02-04 | engineering-infrastructure-devops | implementation | success | 2 | run-engine, engineering | Restore CLI login mounts in Docker: Complete |
