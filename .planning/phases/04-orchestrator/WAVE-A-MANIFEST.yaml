@@ -1,0 +1,29 @@
+wave: A
+phase: 4
+status: complete
+timestamp: "2026-12-16T02:43:38Z"
+service_groups:
+  backend:
+    status: complete
+    plans: [04-01, 04-03]
+    files: [apps/server/drizzle/0004_flippant_joystick.sql, apps/server/drizzle/meta/0004_snapshot.json, apps/server/drizzle/meta/_journal.json, apps/server/src/app.ts, apps/server/src/approvals/merge.ts, apps/server/src/approvals/routes.ts, apps/server/src/approvals/service.ts, apps/server/src/db/schema.ts, apps/server/src/runs/routes.ts, apps/server/src/runs/worktree.ts, apps/server/test/approvals.test.ts, packages/shared/src/approvals.ts, packages/shared/src/chat.ts, packages/shared/src/index.ts, apps/server/src/adapters/claude.ts, apps/server/src/chat/manager.ts, apps/server/src/chat/routes.ts, apps/server/src/chat/stream.ts, apps/server/test/chat.test.ts, apps/server/test/claude-adapter.test.ts, apps/server/test/fixtures/fake-claude.sh]
+  mixed:
+    status: complete
+    plans: [04-02]
+    files: [apps/server/package.json, apps/server/src/app.ts, apps/server/src/mcp/server.ts, apps/server/src/mcp/tokens.ts, apps/server/src/mcp/tools.ts, apps/server/src/runs/manager.ts, apps/server/test/mcp.test.ts, pnpm-lock.yaml]
+  frontend:
+    status: complete
+    plans: [04-04]
+    files: [apps/web/src/App.tsx, apps/web/src/chatStream.ts, apps/web/src/components/ApprovalCard.tsx, apps/web/src/components/ChatMessage.tsx, apps/web/src/components/ChatView.tsx, apps/web/src/components/Layout.tsx, apps/web/src/components/RunChip.tsx, apps/web/src/pages/Chat.tsx, apps/web/src/pages/ProjectDetail.tsx, apps/web/src/pages/RunView.tsx]
+analysis_findings:
+  count: 17
+  by_agent:
+    engineering-backend-architect: {blockers: 0, warnings: 11}
+    engineering-security-engineer: {blockers: 0, warnings: 6}
+outputs:
+  total_files: 38
+  total_plans: 4
+  passed: 4
+  failed: 0
+gate: architecture
+gate_status: passed

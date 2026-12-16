@@ -121,7 +121,8 @@ describe("scheduler", () => {
     const res = await app.inject({ method: "GET", url: `/api/runs/${run.id}/diff`, headers });
     expect(res.statusCode).toBe(200);
     const d = res.json() as { branch: string; base: string; stat: string; patch: string; truncated: boolean };
-    expect(d).toMatchObject({ branch: end.branch, base: "main", worktreePath: end.worktreePath, truncated: false });
+    expect(d).toMatchObject({ branch: end.branch, base: "main", truncated: false });
+    expect(d).not.toHaveProperty("worktreePath");
     expect(d.stat).toContain("out.txt");
     expect(d.patch).toContain("+written by fake claude");
   });

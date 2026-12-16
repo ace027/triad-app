@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { createService } from "../src/projects/service.ts";
 import { makeApp } from "./helpers.ts";
 
 const FAKE_GH = fileURLToPath(new URL("./fixtures/fake-gh.sh", import.meta.url));
@@ -140,5 +141,26 @@ describe("projects api", () => {
       const res = await app.inject({ method, url: `/api/projects/${id}`, headers, payload: method === "PATCH" ? {} : undefined });
       expect(res.statusCode).toBe(404);
     }
+  });
+
+  it("scaffolded create is one commit with README, SPEC.md and a node .gitignore", async () => {
+    const { app, dir } = await setup();
+    const p = await createService(app.db, app.config).create({ name: "Scaf", description: "d" }, { spec: "# Spec\n", stack: "Node + React" });
+    const repo = join(dir, "repos", "scaf");
+    const git = (...a: string[]) => execFileSync("git", a, { cwd: repo }).toString().trim();
+    expect(p.spec).toBe("# Spec\n");
+    expect(git("rev-list", "--count", "HEAD")).toBe("1");
+    expect(git("ls-tree", "--name-only", "HEAD").split("\n")).toEqual([".gitignore", "README.md", "SPEC.md"]);
+    expect(git("show", "HEAD:.gitignore")).toContain("node_modules/");
+    expect(git("status", "--porcelain")).toBe("");
+  });
+
+  it("gh failure with a scaffold leaves no folder and no row", async () => {
+    process.env.FAKE_GH_LOG = join((await setup()).dir, "gh.log");
+    process.env.FAKE_GH_EXIT = "1";
+    const { app, dir } = await setup({ GITHUB_ENABLED: "true", GH_BIN: FAKE_GH });
+    await expect(createService(app.db, app.config).create({ name: "Nope" }, { spec: "# s", stack: "go" })).rejects.toThrow();
+    expect(existsSync(join(dir, "repos", "nope"))).toBe(false);
+    expect(createService(app.db, app.config).list()).toEqual([]);
   });
 });

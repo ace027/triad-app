@@ -9,6 +9,7 @@ import type { Config } from "../config.ts";
 import type { Db } from "../db/client.ts";
 import { chatMessages, chats, projects } from "../db/schema.ts";
 import { listPersonas } from "../personas/service.ts";
+import { ORCHESTRATOR_GUIDE } from "../personas/seed.ts";
 import type { ApprovalService } from "../approvals/service.ts";
 import type { TokenStore } from "../mcp/tokens.ts";
 import type { RunManager } from "../runs/manager.ts";
@@ -45,8 +46,12 @@ interface Turn {
 const ENV_ALLOWLIST = ["PATH", "HOME", "LANG", "LC_ALL", "TERM", "TZ", "USER"];
 const MCP_TOOLS = [
   "list_projects", "get_project", "create_project", "write_spec", "spawn_agent",
-  "get_agent_status", "get_agent_output", "cancel_agent", "merge_result",
+  "get_agent_status", "get_agent_output", "cancel_agent", "merge_result", "get_approval",
 ].map((t) => `mcp__agenthub__${t}`);
+
+/** The orchestrator coordinates only; a persona's allowedTools can never give it these (nor patterns like "Bash(git:*)"). */
+export const ORCHESTRATOR_FORBIDDEN_TOOLS = ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit"];
+const isForbidden = (t: string) => ORCHESTRATOR_FORBIDDEN_TOOLS.some((f) => t === f || t.startsWith(`${f}(`));
 
 const now = () => new Date().toISOString();
 
@@ -188,7 +193,8 @@ export class ChatManager {
     if (!a.chatId || this.closing || !this.get(a.chatId)) return;
     const verdict = a.status === "rejected" ? "rejected" : "approved";
     this.addMessage(a.chatId, "system", `Approval ${a.kind} ${verdict}`, { approvalId: a.id, status: a.status });
-    const text = `[Approval ${a.id} (${a.kind}) was ${verdict}. Result: ${JSON.stringify(a.result)}] Continue.`;
+    // No result content reaches the prompt: the orchestrator reads it by id through get_approval.
+    const text = `[Approval ${a.id} (${a.kind}) is now ${a.status}. Call get_approval for details.] Continue.`;
     if (this.turns.has(a.chatId)) {
       const q = this.queued.get(a.chatId) ?? [];
       q.push(text);
@@ -279,8 +285,8 @@ export class ChatManager {
       task: text,
       model: persona.model,
       cwd,
-      rolePrompt: persona.rolePrompt || undefined,
-      allowedTools: [...new Set([...persona.allowedTools, ...MCP_TOOLS, "Read", "Glob", "Grep"])],
+      rolePrompt: [persona.rolePrompt, ORCHESTRATOR_GUIDE].filter(Boolean).join("\n\n"),
+      allowedTools: [...new Set([...persona.allowedTools.filter((t) => !isForbidden(t)), ...MCP_TOOLS, "Read", "Glob", "Grep"])],
       options: { permissionMode: "default", mcpConfigPath, ...(resume ? { resume } : {}) },
     });
     const env: Record<string, string> = { NO_COLOR: "1" };

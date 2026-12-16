@@ -96,23 +96,28 @@ export function registerTools(server: McpServer, ctx: ToolCtx): void {
 
   tool(
     "create_project",
-    "Request creation of a new project. Needs the user's approval; returns a pending approval.",
-    { name: z.string().min(1).max(100), description: z.string().max(2000).optional() },
-    ({ name, description }) => {
-      const a = app.approvals.createProjectRequest({ name, description: description ?? "" }, ctx.chatId);
+    "Request creation of a new project with its spec, stack and first tasks. Needs the user's approval; returns a pending approval.",
+    {
+      name: z.string().min(1).max(100),
+      description: z.string().max(2000).optional(),
+      stack: z.string().max(80).optional(),
+      spec: z.string().max(50000).optional(),
+      firstTasks: z.array(z.object({ persona: z.string().min(1).max(100), task: z.string().min(1).max(20000) })).max(10).optional(),
+    },
+    (input) => {
+      const a = app.approvals.createProjectRequest(input, ctx.chatId);
       return { status: "pending_approval", approvalId: a.id };
     },
   );
 
   tool(
     "write_spec",
-    "Save the project spec (markdown).",
-    { projectId: z.string(), markdown: z.string().max(200000) },
+    "Propose a new project spec (markdown, saved as SPEC.md). Needs the user's approval; returns a pending approval.",
+    { projectId: z.string(), markdown: z.string().min(1).max(50000) },
     ({ projectId, markdown }) => {
       scope(projectId);
-      if (!getProject(projectId)) throw new RunError(404, "not_found");
-      app.db.update(projects).set({ spec: markdown, updatedAt: new Date().toISOString() }).where(eq(projects.id, projectId)).run();
-      return { ok: true };
+      const a = app.approvals.createSpecRequest({ projectId, markdown }, ctx.chatId);
+      return { status: "pending_approval", approvalId: a.id };
     },
   );
 
@@ -168,6 +173,18 @@ export function registerTools(server: McpServer, ctx: ToolCtx): void {
       requireRun(runId);
       const a = await app.approvals.createMergeRequest(runId, ctx.chatId);
       return { status: "pending_approval", approvalId: a.id };
+    },
+  );
+
+  tool(
+    "get_approval",
+    "Get an approval (status and result) by id. A project chat can read only approvals filed from that chat.",
+    { approvalId: z.string() },
+    ({ approvalId }) => {
+      const a = app.approvals.get(approvalId);
+      if (!a) throw new ApprovalError(404, "not_found");
+      if (ctx.projectId && a.chatId !== ctx.chatId) throw new ApprovalError(403, "forbidden");
+      return a;
     },
   );
 }

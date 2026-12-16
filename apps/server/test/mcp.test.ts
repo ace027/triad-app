@@ -70,17 +70,34 @@ describe("mcp", () => {
     expect((await post(`Bearer ${t2}`)).status).toBe(401);
   });
 
-  it("lists exactly the nine tools and list_projects works", async () => {
+  it("lists exactly the ten tools and list_projects works", async () => {
     const { connect, call, project } = await setup();
     const c = await connect();
     const names = (await c.listTools()).tools.map((t) => t.name).sort();
     expect(names).toEqual(
-      ["cancel_agent", "create_project", "get_agent_output", "get_agent_status", "get_project", "list_projects", "merge_result", "spawn_agent", "write_spec"],
+      ["cancel_agent", "create_project", "get_agent_output", "get_agent_status", "get_approval", "get_project", "list_projects", "merge_result", "spawn_agent", "write_spec"],
     );
     const r = await call(c, "list_projects");
     expect(JSON.parse(r.text).map((p: { id: string }) => p.id)).toEqual([project.id]);
     const gp = await call(c, "get_project");
     expect(JSON.parse(gp.text).id).toBe(project.id);
+  });
+
+  it("get_approval: a project chat reads only its own approvals, the global chat any, unknown is not_found", async () => {
+    const { app, connect, call } = await setup();
+    const mine = app.approvals.createProjectRequest({ name: "Mine", description: "" }, CHAT);
+    const other = app.approvals.createProjectRequest({ name: "Theirs", description: "" }, "chat-2");
+    const c = await connect();
+    expect(JSON.parse((await call(c, "get_approval", { approvalId: mine.id })).text)).toMatchObject({ id: mine.id, status: "pending" });
+    const denied = await call(c, "get_approval", { approvalId: other.id });
+    expect(denied.isError).toBe(true);
+    expect(denied.text).toContain("forbidden");
+    const missing = await call(c, "get_approval", { approvalId: "nope" });
+    expect(missing.isError).toBe(true);
+    expect(missing.text).toContain("not_found");
+
+    const g = await connect(app.mcpTokens.issue({ chatId: "global-1", projectId: null }));
+    expect(JSON.parse((await call(g, "get_approval", { approvalId: other.id })).text).id).toBe(other.id);
   });
 
   it("spawn_agent by persona name sets origin, respects caps; status, output, cancel", async () => {

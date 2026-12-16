@@ -7,6 +7,7 @@ export const ProjectSchema = z.object({
   description: z.string(),
   repoPath: z.string(),
   githubUrl: z.string().nullable(),
+  spec: z.string().nullable(),
   status: z.enum(["active", "archived"]),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),

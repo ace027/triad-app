@@ -18,6 +18,15 @@ export class InvalidError extends Error {
   }
 }
 
+// Keyword rules from the phase context; 'go' must be a whole word so "mongo" does not match.
+function gitignoreFor(stack: string | null | undefined): string {
+  const s = (stack ?? "").toLowerCase();
+  if (/node|react|typescript|next/.test(s)) return "node_modules/\ndist/\n.env\n";
+  if (/python|django|fastapi/.test(s)) return "__pycache__/\n.venv/\n.env\n";
+  if (/\bgo\b/.test(s)) return "bin/\n.env\n";
+  return ".env\n";
+}
+
 export function createService(db: Db, config: Config) {
   const list = (): Project[] => db.select().from(projects).orderBy(desc(projects.updatedAt)).all();
   const get = (id: string): Project | undefined => db.select().from(projects).where(eq(projects.id, id)).get();
@@ -25,7 +34,7 @@ export function createService(db: Db, config: Config) {
   const inFlightNames = new Set<string>();
   const inFlightSlugs = new Set<string>();
 
-  async function create(input: unknown): Promise<Project> {
+  async function create(input: unknown, scaffold?: { spec?: string | null; stack?: string | null }): Promise<Project> {
     const parsed = CreateProjectInput.safeParse(input);
     if (!parsed.success) throw new InvalidError(parsed.error.issues);
     const { name, description = "" } = parsed.data;
@@ -47,7 +56,10 @@ export function createService(db: Db, config: Config) {
     const repoPath = join(config.DATA_DIR, "repos", slug);
     let githubUrl: string | null = null;
     try {
-      await initRepo(repoPath, { name, description }, config.GIT_BIN);
+      const files = scaffold
+        ? { ...(scaffold.spec ? { "SPEC.md": scaffold.spec } : {}), ".gitignore": gitignoreFor(scaffold.stack) }
+        : undefined;
+      await initRepo(repoPath, { name, description, files }, config.GIT_BIN);
       if (config.GITHUB_ENABLED) {
         try {
           githubUrl = await createGithubRemote(repoPath, slug, config.GITHUB_OWNER, config.GH_BIN);
@@ -57,7 +69,7 @@ export function createService(db: Db, config: Config) {
       }
       const now = new Date().toISOString();
       const row: Project = {
-        id: randomUUID(), name, slug, description, repoPath, githubUrl,
+        id: randomUUID(), name, slug, description, repoPath, githubUrl, spec: scaffold?.spec || null,
         status: "active", createdAt: now, updatedAt: now,
       };
       db.insert(projects).values(row).run();

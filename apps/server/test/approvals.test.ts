@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Approval, AgentRun } from "@agenthub/shared";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
+import { mergeRunBranch } from "../src/approvals/merge.ts";
 import { agentRuns, approvals, personas, projects } from "../src/db/schema.ts";
 import { makeRunApp } from "./helpers.ts";
 
@@ -113,15 +114,41 @@ describe("approvals", () => {
     expect(existsSync(join(project.repoPath, "a.txt"))).toBe(false);
   });
 
-  it("another branch checked out after the request -> expired, nothing merged", async () => {
-    const { project, mergeRequest, decide, readyRun } = await setup();
-    const run = await readyRun("a.txt");
-    const { approval } = await mergeRequest(run.id);
-    git(project.repoPath, "checkout", "-b", "other");
-    const d = await decide(approval.id, "approve");
-    expect(d.approval.status).toBe("expired");
-    expect(d.approval.result).toEqual({ reason: "branch_changed" });
-    expect(existsSync(join(project.repoPath, "a.txt"))).toBe(false);
+  /** Runs the merge directly so the exact refusal reason is visible. */
+  const mergeDirect = async (s: Awaited<ReturnType<typeof setup>>, run: AgentRun, approval: Approval) => {
+    const p = approval.payload as { branch: string; base: string; headSha: string };
+    return mergeRunBranch(s.app.config, {
+      repoPath: s.project.repoPath, ...p, worktreePath: run.worktreePath, githubUrl: null, message: "m",
+    });
+  };
+
+  it("another branch checked out after the request -> base_changed, nothing merged", async () => {
+    const s = await setup();
+    const run = await s.readyRun("a.txt");
+    const { approval } = await s.mergeRequest(run.id);
+    git(s.project.repoPath, "checkout", "-b", "other");
+    expect(await mergeDirect(s, run, approval)).toEqual({ merged: false, reason: "base_changed" });
+    expect(existsSync(join(s.project.repoPath, "a.txt"))).toBe(false);
+  });
+
+  it("dirty main -> dirty_tree, nothing merged", async () => {
+    const s = await setup();
+    const run = await s.readyRun("a.txt");
+    const { approval } = await s.mergeRequest(run.id);
+    writeFileSync(join(s.project.repoPath, "scratch.txt"), "x");
+    expect(await mergeDirect(s, run, approval)).toEqual({ merged: false, reason: "dirty_tree" });
+    expect(existsSync(join(s.project.repoPath, "a.txt"))).toBe(false);
+  });
+
+  it("repo with a merge driver configured -> unsafe_repo_config and the driver never runs", async () => {
+    const s = await setup();
+    const run = await s.readyRun("a.txt");
+    const { approval } = await s.mergeRequest(run.id);
+    const marker = join(s.project.repoPath, "..", "merge-driver-marker");
+    git(s.project.repoPath, "config", "merge.evil.driver", `touch ${marker}`);
+    expect(await mergeDirect(s, run, approval)).toEqual({ merged: false, reason: "unsafe_repo_config" });
+    expect(existsSync(marker)).toBe(false);
+    expect(existsSync(join(s.project.repoPath, "a.txt"))).toBe(false);
   });
 
   it("conflict -> failed with files and a clean main tree", async () => {

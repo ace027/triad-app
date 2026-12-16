@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, isNull } from "drizzle-orm";
-import { ApprovalStatus, CreateProjectInput, type Approval } from "@agenthub/shared";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
+import { ApprovalStatus, type ApprovalKind, CreateProjectRequestInput, type Approval, type CreateProjectPayload, type WriteSpecPayload } from "@agenthub/shared";
 import type { FastifyBaseLogger } from "fastify";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/client.ts";
 import { agentRuns, approvals, projects } from "../db/schema.ts";
+import { commitSpec } from "../projects/git.ts";
 import { GithubError, InvalidError, SlugTakenError, type createService } from "../projects/service.ts";
+import { slugify } from "../projects/slug.ts";
 import { currentBranch, git } from "../runs/worktree.ts";
 import { mergeRunBranch } from "./merge.ts";
 
@@ -72,9 +74,10 @@ export class ApprovalService {
     };
   }
 
-  private insert(kind: Row["kind"], chatId: string | null, payload: unknown): Approval {
+  private insert(kind: ApprovalKind, chatId: string | null, payload: unknown): Approval {
     const row: Row = {
-      id: randomUUID(), kind, chatId, payload: JSON.stringify(payload), status: "pending",
+      // cast: db/schema.ts (off limits here) still types the column enum without write_spec; the column has no CHECK. Add it there when schema is next touched.
+      id: randomUUID(), kind: kind as Row["kind"], chatId, payload: JSON.stringify(payload), status: "pending",
       result: null, createdAt: new Date().toISOString(), decidedAt: null,
     };
     this.d.db.insert(approvals).values(row).run();
@@ -110,10 +113,25 @@ export class ApprovalService {
     return this.insert("merge_result", chatId, { runId, projectId: project.id, branch: run.branch, base, headSha });
   }
 
-  createProjectRequest(input: { name: string; description?: string }, chatId: string | null): Approval {
-    const parsed = CreateProjectInput.safeParse(input);
+  createProjectRequest(input: unknown, chatId: string | null): Approval {
+    const parsed = CreateProjectRequestInput.safeParse(input);
     if (!parsed.success) throw new ApprovalError(400, "invalid", parsed.error.issues);
-    return this.insert("create_project", chatId, parsed.data);
+    const { name, description, stack, spec, firstTasks } = parsed.data;
+    const slug = slugify(name);
+    const taken = this.d.db.select({ id: projects.id }).from(projects).where(or(eq(projects.slug, slug), eq(projects.name, name))).get();
+    if (taken) throw new ApprovalError(409, "slug_taken");
+    const payload: CreateProjectPayload = {
+      name, description: description ?? "", slug, visibility: "private",
+      stack: stack ?? null, spec: spec ?? null, firstTasks: firstTasks ?? [],
+    };
+    return this.insert("create_project", chatId, payload);
+  }
+
+  createSpecRequest(input: { projectId: string; markdown: string }, chatId: string | null): Approval {
+    const project = this.d.projects.get(input.projectId);
+    if (!project) throw new ApprovalError(404, "project_not_found");
+    const payload: WriteSpecPayload = { projectId: project.id, projectName: project.name, markdown: input.markdown };
+    return this.insert("write_spec", chatId, payload);
   }
 
   list(f: { status?: ApprovalStatus; chatId?: string } = {}): Approval[] {
@@ -173,13 +191,33 @@ export class ApprovalService {
 
   private async execute(a: Approval): Promise<{ status: ApprovalStatus; result: unknown }> {
     if (a.kind === "create_project") {
+      const p = a.payload as CreateProjectPayload;
       try {
-        const project = await this.d.projects.create(a.payload);
-        return { status: "executed", result: { project } };
+        const project = await this.d.projects.create(
+          { name: p.name, description: p.description },
+          { spec: p.spec, stack: p.stack },
+        );
+        return {
+          status: "executed",
+          result: { projectId: project.id, slug: project.slug, githubUrl: project.githubUrl, firstTasks: p.firstTasks },
+        };
       } catch (e) {
         const error = e instanceof SlugTakenError ? "name_taken" : e instanceof GithubError ? "github_error" : e instanceof InvalidError ? "invalid" : "internal";
         return { status: "failed", result: { error, message: e instanceof Error ? e.message : String(e) } };
       }
+    }
+    if (a.kind === "write_spec") {
+      const p = a.payload as WriteSpecPayload;
+      const project = this.d.projects.get(p.projectId);
+      if (!project) return { status: "failed", result: { error: "not_found" } };
+      // The spec commit mutates the main checkout, so it shares the merge queue.
+      const job = this.mergeQueue.then(() =>
+        commitSpec(project.repoPath, p.markdown, { gitBin: this.d.config.GIT_BIN, push: !!project.githubUrl && this.d.config.GITHUB_ENABLED }));
+      this.mergeQueue = job.catch(() => {});
+      const c = await job;
+      if (!c.committed) return { status: "failed", result: { reason: c.reason } };
+      this.d.db.update(projects).set({ spec: p.markdown, updatedAt: new Date().toISOString() }).where(eq(projects.id, p.projectId)).run();
+      return { status: "executed", result: { projectId: p.projectId, committed: true, ...(c.pushError ? { pushError: c.pushError } : {}) } };
     }
     const p = a.payload as { runId: string; projectId: string; branch: string; base: string; headSha: string };
     const run = this.d.db.select().from(agentRuns).where(eq(agentRuns.id, p.runId)).get();
@@ -194,7 +232,8 @@ export class ApprovalService {
     this.mergeQueue = job.catch(() => {});
     const m = await job;
     if (m.merged) return { status: "executed", result: { mergeSha: m.mergeSha, ...(m.pushError ? { pushError: m.pushError } : {}) } };
-    if (m.reason === "branch_changed") return { status: "expired", result: { reason: "branch_changed" } };
-    return { status: "failed", result: { reason: "conflict", files: m.files } };
+    if (m.reason === "branch_changed" || m.reason === "base_changed") return { status: "expired", result: { reason: m.reason } };
+    if (m.reason === "conflict") return { status: "failed", result: { reason: m.reason, files: m.files } };
+    return { status: "failed", result: { reason: m.reason } };
   }
 }
