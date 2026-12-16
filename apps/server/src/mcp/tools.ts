@@ -33,11 +33,9 @@ export function registerTools(server: McpServer, ctx: ToolCtx): void {
       try {
         result = ok(await run(args as z.infer<z.ZodObject<S>>));
       } catch (e) {
-        error =
-          e instanceof RunError || e instanceof ApprovalError
-            ? `${e.code}: ${e.message}`
-            : `internal: ${(e as Error).message}`;
-        if (!(e instanceof RunError || e instanceof ApprovalError)) app.log.error(e);
+        const known = e instanceof RunError || e instanceof ApprovalError;
+        error = known ? `${e.code}: ${e.message}` : `internal: ${(e as Error).message}`;
+        if (!known) app.log.error(e);
       }
       try {
         app.db

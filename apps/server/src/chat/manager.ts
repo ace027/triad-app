@@ -311,7 +311,7 @@ export class ChatManager {
     createInterface({ input: child.stdout! }).on("line", (line) =>
       guard(() => {
         for (const ev of adapter.parseLine(line)) {
-          const p = (ev.payload ?? {}) as Record<string, any>;
+          const p = (ev.payload ?? {}) as Record<string, unknown>;
           if (ev.sessionId) {
             db.update(chats).set({ sessionId: ev.sessionId, updatedAt: now() }).where(eq(chats.id, chatId)).run();
           }
