@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Approval } from "@agenthub/shared";
 import { api, errorDetail } from "../api.ts";
+import { SpecView } from "./SpecView.tsx";
 
 type P = Record<string, unknown>;
 const obj = (v: unknown): P => (v && typeof v === "object" ? (v as P) : {});
@@ -16,6 +17,12 @@ const BADGE: Record<Approval["status"], string> = {
   failed: "bg-red-900 text-red-300",
 };
 
+const FAILURES: Record<string, string> = {
+  github_failed: "GitHub repo creation failed; nothing was created",
+  dirty_tree: "The project folder has uncommitted changes",
+  base_changed: "The project is not on its main branch",
+};
+
 function Result({ a }: { a: Approval }) {
   const r = obj(a.result);
   if (a.status === "executed") {
@@ -27,9 +34,28 @@ function Result({ a }: { a: Approval }) {
         </p>
       );
     }
-    return <p className="text-sm text-emerald-300">Project created: {s(obj(r.project).name)}</p>;
+    if (a.kind === "write_spec") return <p className="text-sm text-emerald-300">Spec saved and committed</p>;
+    const github = s(r.githubUrl);
+    return (
+      <p className="text-sm text-emerald-300">
+        Project created: {s(obj(r.project).name) || s(obj(a.payload).name)}
+        {s(r.projectId) && (
+          <Link to={`/projects/${s(r.projectId)}`} className="ml-2 text-sky-400 hover:underline">
+            Open project
+          </Link>
+        )}
+        {github.startsWith("https://github.com/") && (
+          <a href={github} target="_blank" rel="noreferrer" className="ml-2 text-sky-400 hover:underline">
+            GitHub
+          </a>
+        )}
+      </p>
+    );
   }
   if (a.status === "failed") {
+    const reason = s(r.reason) || s(r.error);
+    const known = FAILURES[reason];
+    if (known) return <p className="break-words text-sm text-red-300">{known}</p>;
     return (
       <p className="break-words text-sm text-red-300">
         {s(r.reason) === "conflict" ? `Merge conflict in: ${Array.isArray(r.files) ? r.files.join(", ") : "unknown files"}` : `Failed: ${s(r.message) || s(r.error) || s(r.reason) || "unknown error"}`}
@@ -50,6 +76,8 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
 
   const p = obj(a.payload);
   const merge = a.kind === "merge_result";
+  const spec = a.kind === "write_spec";
+  const tasks = Array.isArray(p.firstTasks) ? p.firstTasks.map(obj) : [];
   const runId = s(p.runId);
   useEffect(() => {
     if (!merge || !runId) return;
@@ -73,9 +101,9 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
   }
 
   return (
-    <section aria-label={merge ? "Merge approval" : "Create project approval"} className="rounded-lg border border-slate-700 bg-slate-900 p-3">
+    <section aria-label={merge ? "Merge approval" : spec ? "Spec approval" : "Create project approval"} className="rounded-lg border border-slate-700 bg-slate-900 p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{merge ? "Merge agent run" : "Create project"}</h3>
+        <h3 className="text-sm font-semibold">{merge ? "Merge agent run" : spec ? `Update spec for ${s(p.projectName)}` : "Create project"}</h3>
         <span className={`rounded-full px-2 py-0.5 text-xs ${BADGE[a.status]}`}>{a.status}</span>
       </div>
       {merge ? (
@@ -94,10 +122,31 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
             (statError || stat !== null) && <p className="text-amber-300">{statError ? "Could not load changes" : "No changes"}</p>
           )}
         </div>
+      ) : spec ? (
+        <SpecView markdown={s(p.markdown)} />
       ) : (
-        <div className="space-y-1 text-sm">
+        <div className="space-y-2 text-sm">
           <p className="font-medium">{s(p.name)}</p>
+          {s(p.slug) && (
+            <p className="break-words text-slate-300">
+              Repo: <span className="font-mono">{s(p.slug)}</span> · Private GitHub repository
+            </p>
+          )}
           <p className="whitespace-pre-wrap break-words text-slate-300">{s(p.description)}</p>
+          {s(p.stack) && <p className="text-slate-300">Stack: {s(p.stack)}</p>}
+          {s(p.spec) && <SpecView markdown={s(p.spec)} />}
+          {tasks.length > 0 && (
+            <div>
+              <p className="text-slate-400">First tasks</p>
+              <ul className="list-disc pl-5">
+                {tasks.map((t, i) => (
+                  <li key={i} className="break-words">
+                    {s(t.persona)}: {s(t.task)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
       {a.status === "pending" ? (

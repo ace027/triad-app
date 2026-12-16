@@ -5,6 +5,7 @@ import { api, ApiError } from "../api.ts";
 import { StartRunForm } from "../components/StartRunForm.tsx";
 import { RunList } from "../components/RunList.tsx";
 import { ChatView } from "../components/ChatView.tsx";
+import { SpecView } from "../components/SpecView.tsx";
 
 const field = "min-h-11 w-full rounded border border-slate-700 bg-slate-900 px-3";
 
@@ -149,6 +150,14 @@ export function ProjectDetail() {
           </button>
         </div>
       </form>
+      <div className="mt-8 border-t border-slate-800 pt-6">
+        <h2 className="mb-2 text-lg font-semibold">Spec</h2>
+        {project.spec ? (
+          <SpecView markdown={project.spec} />
+        ) : (
+          <p className="text-sm text-slate-400">No spec yet. Ask the orchestrator in the Chat tab to write one.</p>
+        )}
+      </div>
       <div className="mt-8 border-t border-slate-800 pt-6">
         <StartRunForm projectId={project.id} />
         <RunList projectId={project.id} />

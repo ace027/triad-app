@@ -47,3 +47,4 @@ Managed by memory-manager skill. Do not edit manually unless pruning old records
 | O-038 | 2026-12-16 | claude/great-volta-f6g86q | 5 | 05-01 | engineering-security-engineer | implementation | success | 2 | new-project-from-chat, engineering | Security hardening carried from Phase 4: Complete |
 | O-039 | 2026-12-16 | claude/great-volta-f6g86q | 5 | 05-02 | engineering-backend-architect | implementation | failed | 5 | new-project-from-chat, engineering | New project from chat: gated spec, atomic scaffold, dispatch: Partial |
 | O-040 | 2026-12-16 | claude/great-volta-f6g86q | 5 | 05-02 | engineering-backend-architect | implementation | success | 2 | new-project-from-chat, engineering | New project from chat: gated spec, atomic scaffold, dispatch: Complete |
+| O-041 | 2026-12-16 | claude/great-volta-f6g86q | 5 | 05-03 | engineering-frontend-developer | implementation | success | 2 | new-project-from-chat, engineering | New-project and spec approval UI: Complete |
