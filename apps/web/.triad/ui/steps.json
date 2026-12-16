@@ -1,0 +1,1 @@
+{ "/": [ {"fill": ["input[type=password]", "correct horse"]}, {"press": "Enter"}, {"wait": 1500} ] }
