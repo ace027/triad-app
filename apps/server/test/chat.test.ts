@@ -223,7 +223,7 @@ describe("chat", () => {
     await post(global.id, "chat:");
     await idle(global.id);
     const msgs = await messages(global.id);
-    expect(msgs.map((m) => m.role)).toEqual(["user", "assistant", "tool"]);
+    expect(msgs.map((m) => m.role)).toEqual(["user", "system", "assistant", "tool"]);
     expect(app.db.select().from(chats).where(eq(chats.id, global.id)).get()!.sessionId).toBe("sess-1");
   });
 

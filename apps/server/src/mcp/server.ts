@@ -22,8 +22,16 @@ export const mcpPlugin: FastifyPluginAsync = async (app) => {
         void transport.close();
         void server.close();
       });
-      await server.connect(transport);
-      await transport.handleRequest(req.raw, reply.raw, req.body);
+      try {
+        await server.connect(transport);
+        await transport.handleRequest(req.raw, reply.raw, req.body);
+      } catch (e) {
+        req.log.error(e);
+        if (!reply.raw.headersSent) {
+          reply.raw.writeHead(500, { "Content-Type": "application/json" });
+          reply.raw.end(JSON.stringify({ jsonrpc: "2.0", error: { code: -32603, message: "Internal server error" }, id: null }));
+        } else if (!reply.raw.writableEnded) reply.raw.end();
+      }
     },
   });
 };

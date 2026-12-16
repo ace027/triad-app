@@ -332,7 +332,10 @@ export class ChatManager {
             sawResult = true;
             if (ev.final?.isError) {
               const err = typeof p.result === "string" && p.result ? p.result : String(p.subtype ?? "error");
-              if (resume && /session/i.test(err)) staleSession = true;
+              if (resume && /No conversation found with session ID/i.test(err)) {
+                staleSession = true;
+                this.addMessage(chatId, "system", "Previous session expired; starting a new one (earlier context is lost).");
+              }
               else this.addMessage(chatId, "system", `error: ${err}`);
             }
           }

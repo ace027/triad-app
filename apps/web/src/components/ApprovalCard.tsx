@@ -44,7 +44,8 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
   const [a, setA] = useState(approval);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [stat, setStat] = useState("");
+  const [stat, setStat] = useState<string | null>(null);
+  const [statError, setStatError] = useState(false);
   useEffect(() => setA(approval), [approval]);
 
   const p = obj(a.payload);
@@ -55,12 +56,11 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
     let live = true;
     api<{ stat: string }>(`/api/runs/${runId}/diff`)
       .then((d) => live && setStat(d.stat))
-      .catch(() => {});
+      .catch(() => live && setStatError(true));
     return () => void (live = false);
   }, [merge, runId]);
 
   async function decide(action: "approve" | "reject") {
-    if (action === "approve" && merge && !window.confirm(`Merge ${s(p.branch)} into ${s(p.base)}?`)) return;
     setBusy(true);
     setError("");
     try {
@@ -88,7 +88,11 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
               </Link>
             )}
           </p>
-          {stat.trim() && <pre className="overflow-x-auto rounded border border-slate-800 bg-slate-950 p-2 font-mono text-xs">{stat}</pre>}
+          {stat?.trim() ? (
+            <pre className="overflow-x-auto rounded border border-slate-800 bg-slate-950 p-2 font-mono text-xs">{stat}</pre>
+          ) : (
+            (statError || stat !== null) && <p className="text-amber-300">{statError ? "Could not load changes" : "No changes"}</p>
+          )}
         </div>
       ) : (
         <div className="space-y-1 text-sm">

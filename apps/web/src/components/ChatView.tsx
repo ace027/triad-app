@@ -144,6 +144,14 @@ export function ChatView({ chatPath }: { chatPath: string }) {
         <div ref={endRef} />
       </div>
       <div className="sticky bottom-0 border-t border-slate-800 bg-slate-950 pb-[env(safe-area-inset-bottom)] pt-2">
+        {!pinned && (
+          <button
+            onClick={() => endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" })}
+            className="mb-2 min-h-11 w-full rounded border border-sky-700 text-sm text-sky-300 hover:bg-slate-900"
+          >
+            {items.some((x) => x.approval?.status === "pending") ? "Approval waiting" : "Jump to latest"}
+          </button>
+        )}
         {error && (
           <p role="alert" className="mb-2 text-sm text-red-400">
             {error.text}
@@ -163,6 +171,8 @@ export function ChatView({ chatPath }: { chatPath: string }) {
             rows={2}
             maxLength={20000}
             value={text}
+            readOnly={active}
+            aria-disabled={active}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKey}
             placeholder="Message the orchestrator (Shift+Enter for a new line)"

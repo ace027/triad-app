@@ -119,8 +119,10 @@ export class ApprovalService {
   list(f: { status?: ApprovalStatus; chatId?: string } = {}): Approval[] {
     const conds = [];
     if (f.chatId) conds.push(eq(approvals.chatId, f.chatId));
+    if (f.status) conds.push(eq(approvals.status, f.status));
     const rows = this.d.db.select().from(approvals).where(and(...conds)).orderBy(desc(approvals.createdAt)).all();
     const all = rows.map((r) => this.toApproval(r));
+    // stale pending rows read back as expired, so re-filter after toApproval
     return f.status ? all.filter((a) => a.status === f.status) : all;
   }
 

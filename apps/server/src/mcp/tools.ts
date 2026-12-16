@@ -61,9 +61,14 @@ export function registerTools(server: McpServer, ctx: ToolCtx): void {
   }
 
   const getProject = (id: string) => app.db.select().from(projects).where(eq(projects.id, id)).get();
+  // A project-scoped chat may only touch its own project; the global chat is unrestricted.
+  const scope = (projectId: string) => {
+    if (ctx.projectId && projectId !== ctx.projectId) throw new RunError(403, "wrong_project");
+  };
   const requireRun = (id: string) => {
     const run = app.runs.get(id);
     if (!run) throw new RunError(404, "not_found");
+    scope(run.projectId);
     return run;
   };
 
@@ -81,6 +86,7 @@ export function registerTools(server: McpServer, ctx: ToolCtx): void {
     ({ projectId }) => {
       const id = projectId ?? ctx.projectId;
       if (!id) throw new RunError(400, "project_required");
+      scope(id);
       const p = getProject(id);
       if (!p) throw new RunError(404, "not_found");
       const recent = app.runs.list({ projectId: id, limit: 10 }).map((r) => ({
@@ -105,6 +111,7 @@ export function registerTools(server: McpServer, ctx: ToolCtx): void {
     "Save the project spec (markdown).",
     { projectId: z.string(), markdown: z.string().max(200000) },
     ({ projectId, markdown }) => {
+      scope(projectId);
       if (!getProject(projectId)) throw new RunError(404, "not_found");
       app.db.update(projects).set({ spec: markdown, updatedAt: new Date().toISOString() }).where(eq(projects.id, projectId)).run();
       return { ok: true };
@@ -116,6 +123,7 @@ export function registerTools(server: McpServer, ctx: ToolCtx): void {
     "Start a worker agent run on a project. persona is a persona name or id.",
     { projectId: z.string(), persona: z.string(), task: z.string().min(1).max(20000), model: z.string().optional() },
     ({ projectId, persona, task, model }) => {
+      scope(projectId);
       const run = app.runs.start(projectId, { task, personaId: persona, model }, { originChatId: ctx.chatId });
       return { runId: run.id, status: run.status, queuePosition: app.runs.queuePosition(run.id) };
     },
@@ -149,6 +157,7 @@ export function registerTools(server: McpServer, ctx: ToolCtx): void {
   );
 
   tool("cancel_agent", "Cancel a run.", { runId: z.string() }, ({ runId }) => {
+    requireRun(runId);
     const r = app.runs.cancel(runId);
     return { runId: r.id, status: r.status };
   });
@@ -158,6 +167,7 @@ export function registerTools(server: McpServer, ctx: ToolCtx): void {
     "Request merging a succeeded run's branch. Needs the user's approval; returns a pending approval.",
     { runId: z.string() },
     async ({ runId }) => {
+      requireRun(runId);
       const a = await app.approvals.createMergeRequest(runId, ctx.chatId);
       return { status: "pending_approval", approvalId: a.id };
     },
