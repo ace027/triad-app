@@ -1,9 +1,9 @@
 # Project State
 
 ## Current Position
-- **Phase**: 1 of 5 (planned)
-- **Status**: Phase 1 planned -- 4 plans across 3 waves
-- **Last Activity**: Phase 1 planning (2026-12-16)
+- **Phase**: 1 of 5 (executing)
+- **Status**: Phase 1 executing — Plan 01-04 complete
+- **Last Activity**: Plan 01-04 execution (2026-12-16)
 
 ## Progress
 ```
@@ -30,4 +30,5 @@ Run `/triad:build` to execute Phase 1: Foundation
 - Plan 01-02 (Wave 2): Projects API with git and GitHub remote — PARTIAL: Projects CRUD is done in apps/server and wired behind auth. Create makes a git repo under DATA_DIR/repos/<slug> and, when GITHUB_ENABLED, a private gh remote. A gh failure returns 502 and leaves no fo
 - Plan 01-03 (Wave 2): Web app: login, dashboard, PWA — Complete
 - Plan 01-02 (Wave 2): Projects API with git and GitHub remote — Complete
+- Plan 01-04 (Wave 3): Docker image, compose and Twingate — Complete
 - Plan 01-04 (Wave 3): Docker image, compose and Twingate — Complete

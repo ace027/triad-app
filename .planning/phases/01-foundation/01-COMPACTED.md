@@ -11,7 +11,7 @@ requirements_satisfied: [REQ-02, REQ-03, REQ-04, REQ-15, REQ-01]
 - 01-01 Workspace, server core and auth (Complete): .gitignore, .npmrc, apps/server/drizzle.config.ts, apps/server/drizzle/0000_giant_forgotten_one.sql, apps/server/drizzle/meta/0000_snapshot.json, apps/server/drizzle/meta/_journal.json, apps/server/package.json, apps/server/scripts/hash-password.ts, apps/server/src/app.ts, apps/server/src/auth.ts, apps/server/src/config.ts, apps/server/src/db/client.ts, apps/server/src/db/schema.ts, apps/server/src/index.ts, apps/server/src/password.ts, apps/server/test/auth.test.ts, apps/server/test/helpers.ts, apps/server/tsconfig.json, apps/server/vitest.config.ts, package.json, packages/shared/package.json, packages/shared/src/index.ts, packages/shared/src/projects.ts, packages/shared/tsconfig.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json
 - 01-02 Projects API with git and GitHub remote (Complete)
 - 01-03 Web app: login, dashboard, PWA (Complete): apps/web/index.html, apps/web/package.json, apps/web/public/apple-touch-icon.png, apps/web/public/icon-192.png, apps/web/public/icon-512.png, apps/web/public/icon.svg, apps/web/src/App.tsx, apps/web/src/api.ts, apps/web/src/components/CreateProjectForm.tsx, apps/web/src/components/Layout.tsx, apps/web/src/components/ProjectCard.tsx, apps/web/src/index.css, apps/web/src/main.tsx, apps/web/src/pages/Dashboard.tsx, apps/web/src/pages/Login.tsx, apps/web/src/pages/ProjectDetail.tsx, apps/web/tsconfig.json, apps/web/vite.config.ts, pnpm-lock.yaml
-- 01-04 Docker image, compose and Twingate (Complete): .dockerignore, .env.example, Dockerfile, README.md, docker-compose.yml, scripts/check-compose.sh
+- 01-04 Docker image, compose and Twingate (Complete): .dockerignore, .env.example, Dockerfile, README.md, docker-compose.yml, scripts/check-compose.sh, scripts/preflight.sh
 
 ## Decisions
 - 01-01: zod 3.25 is used, not 4. The tsconfig uses allowImportingTsExtensions with .ts import specifiers, so tsx and vitest both run the source.
@@ -21,9 +21,8 @@ requirements_satisfied: [REQ-02, REQ-03, REQ-04, REQ-15, REQ-01]
 - 01-03: Update uses PATCH `/api/projects/:id`. Delete reads `note` or `message` from the response body and shows it in an alert, since 01-02's exact shape wasn't visibl
 - 01-03: 502 detail is read from the response body's `message`, `detail` or `error`.
 - 01-03: No test files for the web package, because the plan did not ask for them.
-- 01-04: check-compose.sh appends placeholder TWINGATE_* values to its temp env file, because compose requires them and .env.example leaves them blank.
-- 01-04: check-compose.sh copies .env.example to .env if .env is missing, because env_file needs it to exist, and removes it afterwards.
-- 01-04: HOST_UID, HOST_GID, HOST_HOME and the TWINGATE_* vars use `${VAR:?msg}` so compose fails with a clear message when they are unset.
+- 01-04: The pinned versions come from `npm view`.
+- 01-04: The `docker build` and `preflight.sh` runtime paths were not run.
 
 ## Conventions and Open Questions
 - 01-01 convention: Import shared types with `@agenthub/shared`. Add new tables to apps/server/src/db/schema.ts, then run `pnpm --filter @agenthub/server db:generate`. Migrations a
@@ -33,9 +32,7 @@ requirements_satisfied: [REQ-02, REQ-03, REQ-04, REQ-15, REQ-01]
 - 01-03 convention: Server serves `apps/web/dist` (SPA fallback) as it did before
 - 01-03 convention: the `/api` navigation denylist keeps the service worker off API calls.
 - 01-03 convention: Confirm that 01-02 uses PATCH for update, returns a JSON array from `GET /api/projects`, and returns a `{note}` or `{message}` body from DELETE. If not, adjust 
-- 01-04 convention: The app is reached at http://agenthub:3000 through Twingate, using the compose network alias `agenthub`.
-- 01-04 convention: COOKIE_SECURE stays false in the example because Twingate serves plain http
-- 01-04 convention: set it true only if HTTPS is added.
+- 01-04 convention: `docker compose up` needs `./scripts/preflight.sh` run first, because the mounts use `create_host_path: false`.
 
 ## Files Modified
 | File | Change |
@@ -92,12 +89,13 @@ requirements_satisfied: [REQ-02, REQ-03, REQ-04, REQ-15, REQ-01]
 | `README.md` | 01-04: Docker image, compose and Twingate |
 | `docker-compose.yml` | 01-04: Docker image, compose and Twingate |
 | `scripts/check-compose.sh` | 01-04: Docker image, compose and Twingate |
+| `scripts/preflight.sh` | 01-04: Docker image, compose and Twingate |
 
 ## Verification
 - 01-01 (REQ-02): 8/8 verification commands passed
 - 01-02 (REQ-03, REQ-04): 4/4 verification commands passed
 - 01-03 (REQ-04, REQ-15): 6/6 verification commands passed
-- 01-04 (REQ-01): 9/9 verification commands passed
+- 01-04 (REQ-01): 14/14 verification commands passed
 
 ## Agents
 - 01-01: engineering-backend-architect
