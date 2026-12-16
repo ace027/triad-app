@@ -30,9 +30,9 @@ function gitEnv(): NodeJS.ProcessEnv {
   return env;
 }
 
-export async function mergeRunBranch(config: Config, i: MergeInput): Promise<MergeOutcome> {
+export async function mergeRunBranch(config: Config, input: MergeInput): Promise<MergeOutcome> {
   const g = async (...args: string[]) => {
-    const full = [...HARDEN, "-C", i.repoPath, ...NO_HOOKS, ...IDENTITY, ...args];
+    const full = [...HARDEN, "-C", input.repoPath, ...NO_HOOKS, ...IDENTITY, ...args];
     try {
       return (await exec(config.GIT_BIN, full, { env: gitEnv(), timeout: 60_000, maxBuffer: 64 * 1024 * 1024 })).stdout;
     } catch (e) {
@@ -48,16 +48,16 @@ export async function mergeRunBranch(config: Config, i: MergeInput): Promise<Mer
   );
   if (unsafe) return { merged: false, reason: "unsafe_repo_config" };
 
-  const head = (await g("rev-parse", "--verify", `refs/heads/${i.branch}`).catch(() => "")).trim();
-  if (head !== i.headSha) return { merged: false, reason: "branch_changed" };
+  const head = (await g("rev-parse", "--verify", `refs/heads/${input.branch}`).catch(() => "")).trim();
+  if (head !== input.headSha) return { merged: false, reason: "branch_changed" };
 
   // The merge lands on HEAD: it must still be the base the user approved, and clean.
   const onBranch = (await g("rev-parse", "--abbrev-ref", "HEAD").catch(() => "")).trim();
-  if (onBranch !== i.base) return { merged: false, reason: "base_changed" };
+  if (onBranch !== input.base) return { merged: false, reason: "base_changed" };
   if ((await g("status", "--porcelain")).trim()) return { merged: false, reason: "dirty_tree" };
 
   try {
-    await g("merge", "--no-ff", "--no-edit", "-m", i.message, i.headSha);
+    await g("merge", "--no-ff", "--no-edit", "-m", input.message, input.headSha);
   } catch (e) {
     const files = (await g("diff", "--name-only", "--diff-filter=U").catch(() => ""))
       .split("\n").map((f) => f.trim()).filter(Boolean);
@@ -68,12 +68,12 @@ export async function mergeRunBranch(config: Config, i: MergeInput): Promise<Mer
 
   const mergeSha = (await g("rev-parse", "HEAD")).trim();
   // The merge is done; cleanup problems must not turn it into a failure.
-  if (i.worktreePath) await g("worktree", "remove", "--force", i.worktreePath).catch(() => {});
-  await g("branch", "-D", i.branch).catch(() => {});
+  if (input.worktreePath) await g("worktree", "remove", "--force", input.worktreePath).catch(() => {});
+  await g("branch", "-D", input.branch).catch(() => {});
 
-  if (i.githubUrl && config.GITHUB_ENABLED) {
+  if (input.githubUrl && config.GITHUB_ENABLED) {
     try {
-      await g("push", "origin", i.base);
+      await g("push", "origin", input.base);
     } catch (e) {
       return { merged: true, mergeSha, pushError: (e as Error).message };
     }

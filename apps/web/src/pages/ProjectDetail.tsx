@@ -43,8 +43,8 @@ export function ProjectDetail() {
       load(await api<Project>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify({ name, description, status }) }));
       setMsg("Saved");
     } catch (err) {
-      const status = err instanceof ApiError ? err.status : 0;
-      setError(status === 400 ? "Check the name and description and try again" : status === 404 ? "Project not found" : "Could not save");
+      const httpStatus = err instanceof ApiError ? err.status : 0;
+      setError(httpStatus === 400 ? "Check the name and description and try again" : httpStatus === 404 ? "Project not found" : "Could not save");
     } finally {
       setBusy(false);
     }
@@ -91,9 +91,9 @@ export function ProjectDetail() {
             onClick={() => setTab(t)}
             onKeyDown={(e) => {
               if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                const n = t === "overview" ? "chat" : "overview";
-                setTab(n);
-                document.getElementById(`tab-${n}`)?.focus();
+                const otherTab = t === "overview" ? "chat" : "overview";
+                setTab(otherTab);
+                document.getElementById(`tab-${otherTab}`)?.focus();
               }
             }}
             className={`min-h-11 px-4 text-sm ${tab === t ? "border-b-2 border-sky-400 text-sky-400" : "text-slate-300 hover:bg-slate-800"}`}

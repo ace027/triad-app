@@ -37,9 +37,9 @@ export async function initRepo(
   await writeFile(join(path, "README.md"), `# ${opts.name}\n\n${opts.description}\n`);
   const extra = Object.entries(opts.files ?? {});
   for (const [file, content] of extra) await writeFile(join(path, file), content);
-  const id = ["-c", "user.name=Agent Hub", "-c", "user.email=agenthub@localhost"];
-  await run(gitBin, [...id, "add", "README.md", ...extra.map(([f]) => f)], path);
-  await run(gitBin, [...id, "commit", "-m", "Initial commit"], path);
+  const identity = ["-c", "user.name=Agent Hub", "-c", "user.email=agenthub@localhost"];
+  await run(gitBin, [...identity, "add", "README.md", ...extra.map(([f]) => f)], path);
+  await run(gitBin, [...identity, "commit", "-m", "Initial commit"], path);
 }
 
 export async function createGithubRemote(
