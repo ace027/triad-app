@@ -9,6 +9,9 @@ import { authPlugin } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { openDb, type Db } from "./db/client.ts";
 import { getAdapter } from "./adapters/index.ts";
+import { personaRoutes } from "./personas/routes.ts";
+import { seedPersonas } from "./personas/seed.ts";
+import { settingsRoutes } from "./settings/routes.ts";
 import { projectRoutes } from "./projects/routes.ts";
 import { RunManager } from "./runs/manager.ts";
 import { runRoutes } from "./runs/routes.ts";
@@ -18,6 +21,7 @@ declare module "fastify" {
     db: Db;
     config: Config;
     runs: RunManager;
+    onCapsChanged: () => void;
   }
 }
 
@@ -27,6 +31,8 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   const { db, sqlite } = openDb(config.DATA_DIR);
   app.decorate("db", db);
   app.decorate("config", config);
+  seedPersonas(db);
+  app.decorate("onCapsChanged", () => {});
   const runs = new RunManager({ db, config, getAdapter, log: app.log });
   runs.reconcile();
   app.decorate("runs", runs);
@@ -42,6 +48,8 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
 
   await app.register(projectRoutes);
   await app.register(runRoutes);
+  await app.register(personaRoutes);
+  await app.register(settingsRoutes);
 
   app.get("/api/health", async () => ({ ok: true }));
 

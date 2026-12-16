@@ -48,3 +48,21 @@ export const runEvents = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.runId, t.seq] })],
 );
+
+export const personas = sqliteTable("personas", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  rolePrompt: text("role_prompt").notNull(),
+  backend: text("backend", { enum: ["claude", "codex"] }).notNull(),
+  model: text("model").notNull(),
+  allowedTools: text("allowed_tools").notNull().default("[]"),
+  maxParallel: integer("max_parallel").notNull().default(1),
+  isOrchestrator: integer("is_orchestrator", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});

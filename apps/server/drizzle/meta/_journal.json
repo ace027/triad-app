@@ -22,6 +22,13 @@
       "when": 1797387712113,
       "tag": "0002_condemned_microbe",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797387984638,
+      "tag": "0003_brown_hobgoblin",
+      "breakpoints": true
     }
   ]
 }
