@@ -1,9 +1,9 @@
 # Project State
 
 ## Current Position
-- **Phase**: 1 of 5 (complete)
-- **Status**: Phase 1 complete — review passed (3 cycle(s))
-- **Last Activity**: Phase 1 review (2026-12-16)
+- **Phase**: 2 of 5 (planned)
+- **Status**: Phase 2 planned -- 4 plans across 2 waves
+- **Last Activity**: Phase 2 planning (2026-12-16)
 
 ## Progress
 ```
@@ -22,7 +22,7 @@
 - Approval-gated MCP tools return pending and create an Approval row
 
 ## Next Action
-Run `/triad:plan 2` to plan Phase 2: Run Engine
+Run `/triad:build` to execute Phase 2: Run Engine
 
 ## Phase 1 Results
 (build started 2026-12-16)
