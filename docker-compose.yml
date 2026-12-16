@@ -25,6 +25,10 @@ services:
       GIT_BIN: ${GIT_BIN:-git}
       WEB_DIST: ${WEB_DIST:-/app/apps/web/dist}
       GH_TOKEN: ${GH_TOKEN:-}
+      CLAUDE_BIN: ${CLAUDE_BIN:-claude}
+      CLAUDE_PERMISSION_MODE: ${CLAUDE_PERMISSION_MODE:-acceptEdits}
+      RUN_KILL_GRACE_MS: ${RUN_KILL_GRACE_MS:-5000}
+      CODEX_BIN: ${CODEX_BIN:-codex}
     volumes:
       - type: bind
         source: ./data

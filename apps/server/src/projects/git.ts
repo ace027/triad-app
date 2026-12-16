@@ -13,7 +13,11 @@ export class CommandError extends Error {
 
 async function run(bin: string, args: string[], cwd?: string): Promise<string> {
   try {
-    const { stdout } = await exec(bin, args, { cwd });
+    const { stdout } = await exec(bin, args, {
+      cwd,
+      timeout: 60_000,
+      env: { ...process.env, GH_PROMPT_DISABLED: "1" },
+    });
     return stdout;
   } catch (e) {
     const err = e as { stderr?: string; message: string };

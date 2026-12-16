@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Project } from "@agenthub/shared";
 import { api, ApiError } from "../api.ts";
+import { StartRunForm } from "../components/StartRunForm.tsx";
+import { RunList } from "../components/RunList.tsx";
 
 const field = "min-h-11 w-full rounded border border-slate-700 bg-slate-900 px-3";
 
@@ -38,7 +40,8 @@ export function ProjectDetail() {
       load(await api<Project>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify({ name, description, status }) }));
       setMsg("Saved");
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 409 ? "A project with that name already exists" : "Could not save");
+      const status = err instanceof ApiError ? err.status : 0;
+      setError(status === 400 ? "Check the name and description and try again" : status === 404 ? "Project not found" : "Could not save");
     } finally {
       setBusy(false);
     }
@@ -115,6 +118,10 @@ export function ProjectDetail() {
           </button>
         </div>
       </form>
+      <div className="mt-8 border-t border-slate-800 pt-6">
+        <StartRunForm projectId={project.id} />
+        <RunList projectId={project.id} />
+      </div>
     </>
   );
 }

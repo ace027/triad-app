@@ -1,21 +1,33 @@
 wave: A
 phase: 2
-status: failed
-timestamp: "2026-12-16T02:11:21Z"
+status: complete
+timestamp: "2026-12-16T02:15:58Z"
 service_groups:
   backend:
     status: complete
     plans: [02-01]
-    files: [apps/server/drizzle/0001_fine_lenny_balinger.sql, apps/server/drizzle/meta/0001_snapshot.json, apps/server/drizzle/meta/_journal.json, apps/server/src/adapters/claude.ts, apps/server/src/adapters/index.ts, apps/server/src/config.ts, apps/server/src/db/schema.ts, apps/server/test/claude-adapter.test.ts, apps/server/test/fixtures/claude-stream.jsonl, packages/shared/src/adapter.ts, packages/shared/src/index.ts, packages/shared/src/runs.ts]
+    files: []
   mixed:
     status: complete
     plans: [02-02]
-    files: [apps/server/package.json, apps/server/src/app.ts, apps/server/src/runs/manager.ts, apps/server/src/runs/routes.ts, apps/server/src/runs/stream.ts, apps/server/test/fixtures/fake-claude.sh, apps/server/test/helpers.ts, apps/server/test/runs.test.ts, pnpm-lock.yaml]
+    files: []
   frontend:
-    status: failed
+    status: complete
     plans: [02-03]
-    files: [apps/web/src/components/LogStream.tsx, apps/web/src/components/ProjectCard.tsx, apps/web/src/components/RunList.tsx, apps/web/src/components/RunStatusBadge.tsx, apps/web/src/components/StartRunForm.tsx, apps/web/src/pages/Dashboard.tsx, apps/web/src/pages/RunView.tsx, apps/web/src/ws.ts]
+    files: []
   default:
     status: complete
     plans: [02-04]
-    files: [.env.example, README.md]
+    files: []
+analysis_findings:
+  count: 11
+  by_agent:
+    engineering-backend-architect: {blockers: 0, warnings: 5}
+    engineering-security-engineer: {blockers: 0, warnings: 6}
+outputs:
+  total_files: 0
+  total_plans: 4
+  passed: 4
+  failed: 0
+gate: architecture
+gate_status: passed

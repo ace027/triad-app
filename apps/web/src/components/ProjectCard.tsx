@@ -16,7 +16,7 @@ export function relativeTime(iso: string): string {
   return rtf.format(Math.round(secs), "second");
 }
 
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({ project, activeRuns = 0 }: { project: Project; activeRuns?: number }) {
   return (
     <div className="flex flex-col rounded-lg border border-slate-800 bg-slate-900 p-4">
       <div className="flex items-start justify-between gap-2">
@@ -32,6 +32,12 @@ export function ProjectCard({ project }: { project: Project }) {
         </span>
       </div>
       <p className="line-clamp-2 min-h-10 text-sm text-slate-400">{project.description}</p>
+      {activeRuns > 0 && (
+        <p className="mt-2 flex items-center gap-2 text-sm text-sky-300">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" aria-hidden="true" />
+          {activeRuns} {activeRuns === 1 ? "agent" : "agents"} running
+        </p>
+      )}
       <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
         <span>Updated {relativeTime(project.updatedAt)}</span>
         {project.githubUrl && (

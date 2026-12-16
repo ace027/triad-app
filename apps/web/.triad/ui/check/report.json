@@ -2,6 +2,7 @@
   "version": 1,
   "status": "ran",
   "routes": [
+    "/login",
     "/"
   ],
   "widths": [
@@ -10,32 +11,18 @@
   ],
   "pages": [
     {
-      "route": "/",
+      "route": "/login",
       "width": 1280,
-      "screenshot": ".triad/ui/check/home-1280.png",
-      "steps": [
-        {
-          "step": "{\"fill\":[\"input[type=password]\",\"correct horse\"]}",
-          "screenshot": ".triad/ui/check/home-1280-step1.png"
-        },
-        {
-          "step": "{\"press\":\"Enter\"}",
-          "screenshot": ".triad/ui/check/home-1280-step2.png"
-        },
-        {
-          "step": "{\"wait\":1500}",
-          "screenshot": ".triad/ui/check/home-1280-step3.png"
-        }
-      ],
+      "screenshot": ".triad/ui/check/login-1280.png",
+      "steps": [],
       "problems": {
         "consoleErrors": [
-          "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-          "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-          "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
         ],
         "pageErrors": [],
         "failedRequests": [
-          "401 http://127.0.0.1:4173/api/auth/me"
+          "500 http://127.0.0.1:4173/api/auth/me"
         ],
         "overflowX": [],
         "offscreen": [],
@@ -46,14 +33,64 @@
         "noAlt": [],
         "unlabeled": [],
         "lowContrast": [
-          "span.mb-1.block \"Password\" 2.1:1",
-          "button.min-h-11.rounded \"Log out\" 2.1:1",
-          "span.mt-2.rounded-full \"active\" 1.0:1",
-          "p.line-clamp-2.min-h-10 \"Sample project Gamma Notes for\" 1.0:1",
-          "span \"Updated 3 seconds ago\" 1.0:1",
-          "p.line-clamp-2.min-h-10 \"Sample project Beta Service fo\" 1.0:1",
-          "p.line-clamp-2.min-h-10 \"Sample project Alpha Tracker f\" 1.0:1",
-          "span \"Updated 4 seconds ago\" 1.0:1"
+          "span.mb-1.block \"Password\" 2.1:1"
+        ],
+        "stepErrors": []
+      }
+    },
+    {
+      "route": "/login",
+      "width": 390,
+      "screenshot": ".triad/ui/check/login-390.png",
+      "steps": [],
+      "problems": {
+        "consoleErrors": [
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        ],
+        "pageErrors": [],
+        "failedRequests": [
+          "500 http://127.0.0.1:4173/api/auth/me"
+        ],
+        "overflowX": [],
+        "offscreen": [],
+        "overlaps": [],
+        "clipped": [],
+        "brokenImages": [],
+        "unnamed": [],
+        "noAlt": [],
+        "unlabeled": [],
+        "lowContrast": [
+          "span.mb-1.block \"Password\" 2.1:1"
+        ],
+        "stepErrors": []
+      }
+    },
+    {
+      "route": "/",
+      "width": 1280,
+      "screenshot": ".triad/ui/check/home-1280.png",
+      "steps": [],
+      "problems": {
+        "consoleErrors": [
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+        ],
+        "pageErrors": [],
+        "failedRequests": [
+          "500 http://127.0.0.1:4173/api/auth/me"
+        ],
+        "overflowX": [],
+        "offscreen": [],
+        "overlaps": [],
+        "clipped": [],
+        "brokenImages": [],
+        "unnamed": [],
+        "noAlt": [],
+        "unlabeled": [],
+        "lowContrast": [
+          "span.mb-1.block \"Password\" 2.1:1"
         ],
         "stepErrors": []
       }
@@ -62,29 +99,16 @@
       "route": "/",
       "width": 390,
       "screenshot": ".triad/ui/check/home-390.png",
-      "steps": [
-        {
-          "step": "{\"fill\":[\"input[type=password]\",\"correct horse\"]}",
-          "screenshot": ".triad/ui/check/home-390-step1.png"
-        },
-        {
-          "step": "{\"press\":\"Enter\"}",
-          "screenshot": ".triad/ui/check/home-390-step2.png"
-        },
-        {
-          "step": "{\"wait\":1500}",
-          "screenshot": ".triad/ui/check/home-390-step3.png"
-        }
-      ],
+      "steps": [],
       "problems": {
         "consoleErrors": [
-          "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-          "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-          "error: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
         ],
         "pageErrors": [],
         "failedRequests": [
-          "401 http://127.0.0.1:4173/api/auth/me"
+          "500 http://127.0.0.1:4173/api/auth/me"
         ],
         "overflowX": [],
         "offscreen": [],
@@ -95,13 +119,7 @@
         "noAlt": [],
         "unlabeled": [],
         "lowContrast": [
-          "span.mb-1.block \"Password\" 2.1:1",
-          "button.min-h-11.rounded \"Log out\" 2.1:1",
-          "span.mt-2.rounded-full \"active\" 1.0:1",
-          "p.line-clamp-2.min-h-10 \"Sample project Gamma Notes for\" 1.0:1",
-          "span \"Updated 6 seconds ago\" 1.0:1",
-          "p.line-clamp-2.min-h-10 \"Sample project Beta Service fo\" 1.0:1",
-          "p.line-clamp-2.min-h-10 \"Sample project Alpha Tracker f\" 1.0:1"
+          "span.mb-1.block \"Password\" 2.1:1"
         ],
         "stepErrors": []
       }
@@ -109,6 +127,6 @@
   ],
   "url": "http://127.0.0.1:4173",
   "installedPlaywright": false,
-  "issues": 23,
-  "createdAt": 1797386763021
+  "issues": 18,
+  "createdAt": 1797386851512
 }

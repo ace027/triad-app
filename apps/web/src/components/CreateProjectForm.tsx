@@ -63,7 +63,7 @@ export function CreateProjectForm({ onCreated, onCancel }: { onCreated: (p: Proj
         <button disabled={busy} className="min-h-11 rounded bg-sky-600 px-4 font-medium hover:bg-sky-500 disabled:opacity-60">
           {busy ? "Creating…" : "Create"}
         </button>
-        <button type="button" disabled={busy} onClick={onCancel} className="min-h-11 rounded px-4 text-slate-300 hover:bg-slate-800">
+        <button type="button" disabled={busy} onClick={onCancel} className="min-h-11 rounded border border-slate-700 px-4 text-slate-300 hover:bg-slate-800">
           Cancel
         </button>
       </div>

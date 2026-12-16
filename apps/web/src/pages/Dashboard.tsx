@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Project } from "@agenthub/shared";
+import type { AgentRun, Project } from "@agenthub/shared";
 import { api } from "../api.ts";
 import { ProjectCard } from "../components/ProjectCard.tsx";
 import { CreateProjectForm } from "../components/CreateProjectForm.tsx";
@@ -8,6 +8,21 @@ export function Dashboard() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
+  const [activeByProject, setActiveByProject] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const loadActive = () =>
+      Promise.all([api<AgentRun[]>("/api/runs?status=running"), api<AgentRun[]>("/api/runs?status=queued")])
+        .then(([a, b]) => {
+          const counts: Record<string, number> = {};
+          for (const r of [...a, ...b]) counts[r.projectId] = (counts[r.projectId] ?? 0) + 1;
+          setActiveByProject(counts);
+        })
+        .catch(() => {});
+    loadActive();
+    const t = setInterval(loadActive, 10000);
+    return () => clearInterval(t);
+  }, []);
 
   const load = () => {
     setError("");
@@ -61,7 +76,7 @@ export function Dashboard() {
       {projects && projects.length > 0 && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => (
-            <ProjectCard key={p.id} project={p} />
+            <ProjectCard key={p.id} project={p} activeRuns={activeByProject[p.id] ?? 0} />
           ))}
         </div>
       )}
