@@ -1,17 +1,16 @@
 # Plan 05-02 Summary: New project from chat: gated spec, atomic scaffold, dispatch
 
 ## Result
-**Status**: Partial
+**Status**: Complete
 **Wave**: 2
 **Agent**: engineering-backend-architect
 **Completed**: 2026-12-16
-**Failure Class**: BLOCKER — $ pnpm --filter @agenthub/server test (exit 1)
 
 ## Agent Selection Rationale
 
 | Candidate | Semantic | Heuristic | Memory | Total | Source |
 |-----------|----------|-----------|--------|-------|--------|
-| engineering-backend-architect | — | 9 | 3.91 | 12.91 | mandatory |
+| engineering-backend-architect | — | 9 | 3.79 | 12.79 | mandatory |
 | engineering-senior-developer | — | 24 | 5 | 29 | heuristic |
 | testing-qa-verification-specialist | — | 14 | 4.75 | 18.75 | heuristic |
 
@@ -26,172 +25,38 @@
 - [x] Task 3: Orchestrator guide and end-to-end test (done)
 
 ## Files Modified
-- `apps/server/src/approvals/service.ts`
-- `apps/server/src/personas/seed.ts`
-- `apps/server/src/projects/git.ts`
-- `apps/server/src/projects/service.ts`
-- `apps/server/test/newproject.test.ts`
-- `apps/server/test/projects.test.ts`
-- `packages/shared/src/approvals.ts`
-- `packages/shared/src/projects.ts`
+(none)
 
 ## Verification Results
-2/5 verification commands passed (run by Triad after the agent finished).
+5/5 verification commands passed (run by Triad after the agent finished).
 
 ## Verification Commands
 | Command | Exit Code | Result |
 |---------|-----------|--------|
 | `pnpm typecheck` | 0 | PASS |
-| `pnpm --filter @agenthub/server test` | 1 | FAIL |
-| `pnpm --filter @agenthub/server test -- projects` | 1 | FAIL |
+| `pnpm --filter @agenthub/server test` | 0 | PASS |
+| `pnpm --filter @agenthub/server test -- projects` | 0 | PASS |
 | `pnpm --filter @agenthub/server typecheck` | 0 | PASS |
-| `pnpm --filter @agenthub/server test -- newproject` | 1 | FAIL |
+| `pnpm --filter @agenthub/server test -- newproject` | 0 | PASS |
 
 ## Key Decisions
-- commitSpec in projects/git.ts duplicates merge.ts's hardening constants, because merge.ts is off limits. It assumes the default branch is "main", which initRepo creates (marked as a shortcut).
-- write_spec commits go through the existing mergeQueue, since they mutate the main checkout.
-- The guide lives in seed.ts and manager.ts imports it, so the seed and the per-turn prompt can't drift.
+- I kept the existing implementation because it matched the plan.
 
 ## Issues Encountered
-- test/approvals.test.ts line ~200 calls createProjectRequest for the same name "Fresh" after it already exists. That now correctly throws 409 slug_taken at request time, so the test fails. The file is not in my write list.
-- BLOCKER: $ pnpm --filter @agenthub/server test (exit 1)
+- The commit log has a "wip ... build stopped" commit for plan 05-02, so the work already on disk was committed before this run. Nothing else was found wrong.
 
 ## Escalations
-| # | Severity | Type | Decision | Status | Resolution |
-|---|----------|------|----------|--------|------------|
-| 1 | warning | out-of-scope file | Update apps/server/test/approvals.test.ts "create_project approval executes and the project exists". Create the second request `b` before approving `a` (so it exercises execution-time name_taken), or assert the request-time 409 slug_taken instead. | pending | INVALID: type "out-of-scope file" is not one of architecture, dependency, scope, schema, api, deletion, infrastructure, quality |
-| 2 | info | schema | Add "write_spec" to the approvals.kind enum in apps/server/src/db/schema.ts. | pending |  |
-| 3 | blocker | quality | Resolve: $ pnpm --filter @agenthub/server test (exit 1) | pending |  |
-
-- #1 context: The plan requires a duplicate slug to return 409 at request time, which breaks the existing test's sequence. I did not edit the file because it is outside my write list. The full suite stays red until it is updated.
-- #2 context: schema.ts is off limits. The Drizzle enum is type-only and no migration has a CHECK, so I used a cast with a comment in approvals/service.ts insert(). No runtime effect, but the types disagree until schema.ts is updated.
-- #3 context: Verification failed (pnpm --filter @agenthub/server test; pnpm --filter @agenthub/server test -- projects; pnpm --filter @agenthub/server test -- newproject); a BLOCKER is not auto-fixed.
+(none)
 
 ## Handoff Context
-- **Key outputs**: apps/server/src/approvals/service.ts; apps/server/src/personas/seed.ts; apps/server/src/projects/git.ts; apps/server/src/projects/service.ts; apps/server/test/newproject.test.ts; apps/server/test/projects.test.ts; packages/shared/src/approvals.ts; packages/shared/src/projects.ts
-- **Decisions made**: commitSpec in projects/git.ts duplicates merge.ts's hardening constants, because merge.ts is off limits. It assumes the default branch is "main", which initRepo creates (marked as a shortcut).; write_spec commits go through the existing mergeQueue, since they mutate the main checkout.; The guide lives in seed.ts and manager.ts imports it, so the seed and the per-turn prompt can't drift.
+- **Key outputs**: (none)
+- **Decisions made**: I kept the existing implementation because it matched the plan.
 - **Open questions**: (none)
-- **Conventions established**: Result shapes: create_project {projectId, slug, githubUrl, firstTasks}; write_spec {projectId, committed: true, pushError?}; failed write_spec {reason: dirty_tree|base_changed|unsafe_repo_config}.; Approval payloads include slug, visibility, stack, spec and firstTasks (create_project) and projectName and markdown (write_spec) for the 05-03 UI.; Fake claude's auto-continue turns don't write an argv file, so the test checks the echoed assistant text for the approval id and for the absence of spec or github content.
+- **Conventions established**: `commitSpec` in /home/user/triad-app/apps/server/src/projects/git.ts assumes the default branch is "main", with a shortcut comment. Revisit this if imported repos are ever supported.; `ApprovalService.insert` casts the kind because `db/schema.ts`, which this plan could not touch, still types the column enum without `write_spec`. Add `write_spec` to that enum when the schema is next changed.
 
 ## Requirements Covered
 - REQ-13
 - REQ-14
 
-### Failed verification output
-`pnpm --filter @agenthub/server test`
-```
-.md on main, dirty tree fails, reject leaves the spec  344ms
- ✓ test/auth.test.ts (11 tests) 555ms
- ✓ test/personas.test.ts (7 tests) 464ms
- ✓ test/mcp.test.ts (5 tests) 1594ms
-   ✓ mcp > spawn_agent by persona name sets origin, respects caps; status, output, cancel  524ms
-   ✓ mcp > gated tools only create pending approvals; approving needs the cookie; every call is audited  442ms
- ✓ test/codex-adapter.test.ts (4 tests) 6ms
- ✓ test/claude-adapter.test.ts (8 tests) 5ms
- ✓ test/settings.test.ts (3 tests) 223ms
-
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  test/approvals.test.ts > approvals > create_project approval executes and the project exists
-Error: slug_taken
- ❯ ApprovalService.createProjectRequest src/approvals/service.ts:122:22
-    120|     const slug = slugify(name);
-    121|     const taken = this.d.db.select({ id: projects.id }).from(projects)…
-    122|     if (taken) throw new ApprovalError(409, "slug_taken");
-       |                      ^
-    123|     const payload: CreateProjectPayload = {
-    124|       name, description: description ?? "", slug, visibility: "private…
- ❯ test/approvals.test.ts:200:29
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
-
-
- Test Files  1 failed | 11 passed (12)
-      Tests  1 failed | 106 passed (107)
-   Start at  03:11:28
-   Duration  11.52s (transform 504ms, setup 0ms, collect 6.39s, tests 24.86s, environment 2ms, prepare 656ms)
-
-/home/user/triad-app/apps/server:
- ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @agenthub/server@0.0.0 test: `vitest run`
-Exit status 1
-
-```
-`pnpm --filter @agenthub/server test -- projects`
-```
-1 tests) 585ms
- ✓ test/personas.test.ts (7 tests) 526ms
- ✓ test/mcp.test.ts (5 tests) 1843ms
-   ✓ mcp > rejects missing, unknown, revoked and expired tokens  329ms
-   ✓ mcp > spawn_agent by persona name sets origin, respects caps; status, output, cancel  535ms
-   ✓ mcp > gated tools only create pending approvals; approving needs the cookie; every call is audited  510ms
- ✓ test/claude-adapter.test.ts (8 tests) 10ms
- ✓ test/codex-adapter.test.ts (4 tests) 6ms
- ✓ test/settings.test.ts (3 tests) 292ms
-
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  test/approvals.test.ts > approvals > create_project approval executes and the project exists
-Error: slug_taken
- ❯ ApprovalService.createProjectRequest src/approvals/service.ts:122:22
-    120|     const slug = slugify(name);
-    121|     const taken = this.d.db.select({ id: projects.id }).from(projects)…
-    122|     if (taken) throw new ApprovalError(409, "slug_taken");
-       |                      ^
-    123|     const payload: CreateProjectPayload = {
-    124|       name, description: description ?? "", slug, visibility: "private…
- ❯ test/approvals.test.ts:200:29
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
-
-
- Test Files  1 failed | 11 passed (12)
-      Tests  1 failed | 106 passed (107)
-   Start at  03:11:40
-   Duration  11.36s (transform 394ms, setup 0ms, collect 5.98s, tests 24.56s, environment 2ms, prepare 696ms)
-
-/home/user/triad-app/apps/server:
- ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @agenthub/server@0.0.0 test: `vitest run -- projects`
-Exit status 1
-
-```
-`pnpm --filter @agenthub/server test -- newproject`
-```
-rty tree fails, reject leaves the spec  377ms
- ✓ test/mcp.test.ts (5 tests) 1652ms
-   ✓ mcp > spawn_agent by persona name sets origin, respects caps; status, output, cancel  554ms
-   ✓ mcp > gated tools only create pending approvals; approving needs the cookie; every call is audited  450ms
- ✓ test/auth.test.ts (11 tests) 628ms
- ✓ test/claude-adapter.test.ts (8 tests) 7ms
- ✓ test/personas.test.ts (7 tests) 522ms
- ✓ test/codex-adapter.test.ts (4 tests) 11ms
- ✓ test/settings.test.ts (3 tests) 253ms
-
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  test/approvals.test.ts > approvals > create_project approval executes and the project exists
-Error: slug_taken
- ❯ ApprovalService.createProjectRequest src/approvals/service.ts:122:22
-    120|     const slug = slugify(name);
-    121|     const taken = this.d.db.select({ id: projects.id }).from(projects)…
-    122|     if (taken) throw new ApprovalError(409, "slug_taken");
-       |                      ^
-    123|     const payload: CreateProjectPayload = {
-    124|       name, description: description ?? "", slug, visibility: "private…
- ❯ test/approvals.test.ts:200:29
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
-
-
- Test Files  1 failed | 11 passed (12)
-      Tests  1 failed | 106 passed (107)
-   Start at  03:11:56
-   Duration  11.22s (transform 427ms, setup 0ms, collect 6.14s, tests 24.66s, environment 1ms, prepare 598ms)
-
-/home/user/triad-app/apps/server:
- ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @agenthub/server@0.0.0 test: `vitest run -- newproject`
-Exit status 1
-
-```
-
 ## Token Usage
-20 requests, 1356684 input tokens (1275635 cached), 21496 output tokens, $0.6727
+7 requests, 299215 input tokens (249941 cached), 2312 output tokens, $0.1963
