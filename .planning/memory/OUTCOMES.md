@@ -11,3 +11,4 @@ Managed by memory-manager skill. Do not edit manually unless pruning old records
 | O-002 | 2026-12-16 | claude/great-volta-f6g86q | 1 | 01-02 | engineering-backend-architect | implementation | failed | 5 | foundation, engineering | Projects API with git and GitHub remote: Partial |
 | O-003 | 2026-12-16 | claude/great-volta-f6g86q | 1 | 01-03 | engineering-frontend-developer | implementation | success | 3 | foundation, engineering | Web app: login, dashboard, PWA: Complete |
 | O-004 | 2026-12-16 | claude/great-volta-f6g86q | 1 | 01-02 | engineering-backend-architect | implementation | success | 2 | foundation, engineering | Projects API with git and GitHub remote: Complete |
+| O-005 | 2026-12-16 | claude/great-volta-f6g86q | 1 | 01-04 | engineering-infrastructure-devops | implementation | success | 3 | foundation, engineering | Docker image, compose and Twingate: Complete |

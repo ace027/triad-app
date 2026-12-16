@@ -1,0 +1,38 @@
+# No ports are published: the app is reachable only through the Twingate connector.
+services:
+  agenthub:
+    build: .
+    user: "${HOST_UID:?set HOST_UID}:${HOST_GID:?set HOST_GID}"
+    env_file: .env
+    expose:
+      - "3000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "localhost:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    volumes:
+      - ./data:/data
+      - ${HOST_HOME:?set HOST_HOME}/.claude:/home/agenthub/.claude
+      - ${HOST_HOME}/.claude.json:/home/agenthub/.claude.json
+      - ${HOST_HOME}/.codex:/home/agenthub/.codex
+    networks:
+      agenthub:
+        aliases:
+          - agenthub
+
+  twingate:
+    image: twingate/connector:1
+    environment:
+      TWINGATE_NETWORK: ${TWINGATE_NETWORK:?set TWINGATE_NETWORK}
+      TWINGATE_ACCESS_TOKEN: ${TWINGATE_ACCESS_TOKEN:?set TWINGATE_ACCESS_TOKEN}
+      TWINGATE_REFRESH_TOKEN: ${TWINGATE_REFRESH_TOKEN:?set TWINGATE_REFRESH_TOKEN}
+      TWINGATE_LABEL_HOSTNAME: ${TWINGATE_LABEL_HOSTNAME:-agenthub-vm}
+    restart: unless-stopped
+    networks:
+      - agenthub
+
+networks:
+  agenthub:
