@@ -13,6 +13,8 @@ export interface BackendAdapter {
     task: string;
     model: string;
     cwd: string;
+    rolePrompt?: string;
+    allowedTools?: string[];
     options: Record<string, string>;
   }): { bin: string; args: string[] };
   parseLine(line: string): ParsedEvent[];

@@ -23,7 +23,7 @@ function toolResultText(content: unknown): string {
 export function createClaudeAdapter(config: Pick<Config, "CLAUDE_BIN" | "CLAUDE_PERMISSION_MODE">): BackendAdapter {
   return {
     id: "claude",
-    buildCommand({ task, model, options }) {
+    buildCommand({ task, model, rolePrompt, allowedTools, options }) {
       return {
         bin: config.CLAUDE_BIN,
         args: [
@@ -32,6 +32,8 @@ export function createClaudeAdapter(config: Pick<Config, "CLAUDE_BIN" | "CLAUDE_
           "--verbose",
           "--model", model,
           "--permission-mode", options.permissionMode ?? config.CLAUDE_PERMISSION_MODE,
+          ...(rolePrompt ? ["--append-system-prompt", rolePrompt] : []),
+          ...(allowedTools?.length ? ["--allowedTools", allowedTools.join(",")] : []),
           "--", task,
         ],
       };

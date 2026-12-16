@@ -29,6 +29,7 @@ services:
       CLAUDE_PERMISSION_MODE: ${CLAUDE_PERMISSION_MODE:-acceptEdits}
       RUN_KILL_GRACE_MS: ${RUN_KILL_GRACE_MS:-5000}
       CODEX_BIN: ${CODEX_BIN:-codex}
+      CODEX_SANDBOX: ${CODEX_SANDBOX:-workspace-write}
     volumes:
       - type: bind
         source: ./data

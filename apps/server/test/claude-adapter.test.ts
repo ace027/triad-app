@@ -49,8 +49,16 @@ describe("claude adapter", () => {
     expect(tr.payload).toEqual({ toolUseId: "a", content: "x\ny", isError: true });
   });
 
+  it("adds role prompt and allowed tools only when set", () => {
+    const a = adapter.buildCommand({ task: "t", model: "m", cwd: "/x", rolePrompt: "be Bob", allowedTools: ["Read", "Bash(ls)"], options: {} }).args;
+    expect(a.join("|")).toContain("--append-system-prompt|be Bob|--allowedTools|Read,Bash(ls)|--|t");
+    const b = adapter.buildCommand({ task: "t", model: "m", cwd: "/x", rolePrompt: "", allowedTools: [], options: {} }).args;
+    expect(b).not.toContain("--append-system-prompt");
+    expect(b).not.toContain("--allowedTools");
+  });
+
   it("throws for unknown adapters", () => {
-    expect(() => getAdapter("codex", config)).toThrow();
+    expect(() => getAdapter("nope", config)).toThrow();
   });
   it("puts a dash-leading task after --", () => {
     const args = adapter.buildCommand({ task: "--x", model: "m", cwd: "/x", options: {} }).args;

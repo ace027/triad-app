@@ -20,6 +20,7 @@ const EnvSchema = z.object({
   CLAUDE_PERMISSION_MODE: z.string().default("acceptEdits"),
   RUN_KILL_GRACE_MS: z.coerce.number().int().min(0).default(5000),
   CODEX_BIN: z.string().default("codex"),
+  CODEX_SANDBOX: z.string().default("workspace-write"),
   WEB_DIST: z.string().default(new URL("../../web/dist", import.meta.url).pathname),
 });
 
