@@ -31,4 +31,4 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm --filter @agenthub/web build
-      - run: bash scripts/check-compose.sh
+      - run: docker compose version && bash scripts/check-compose.sh
