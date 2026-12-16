@@ -18,9 +18,9 @@ grep -q '^    init: true' <<<"$svc" || bad "init not true"
 grep -A3 '^    cap_drop:' <<<"$svc" | grep -q 'ALL' || bad "cap_drop ALL missing"
 grep -q 'no-new-privileges:true' <<<"$svc" || bad "no-new-privileges missing"
 for m in /home/agenthub/.claude /home/agenthub/.claude.json /home/agenthub/.codex; do
-  # JSON, not text: the YAML layout of a rendered mount differs between compose versions.
-  vol=$(docker compose --env-file "$tmp" config --format json | jq -c --arg t "$m" '.services.agenthub.volumes[] | select(.target == $t)')
-  [ "$(jq -r '.bind.create_host_path' <<<"$vol")" = false ] || bad "mount $m lacks create_host_path: false (rendered: ${vol:-none})"
+  # Checked in the source file: rendered output is ambiguous here (compose v2.38 renders false as
+  # "bind: {}", compose v5 renders true that way).
+  grep -A3 "target: $m\$" docker-compose.yml | grep -q 'create_host_path: false' || bad "mount $m lacks create_host_path: false"
 done
 env_block=$(sed -n '/^    environment:/,/^    [a-z_]*:/p' <<<"$svc")
 ! grep -q TWINGATE_ACCESS_TOKEN <<<"$env_block" || bad "Twingate token in agenthub environment"
