@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { api } from "../api.ts";
 
 export function Layout({ onLogout }: { onLogout: () => void }) {
@@ -15,6 +15,22 @@ export function Layout({ onLogout }: { onLogout: () => void }) {
           <Link to="/" className="flex min-h-11 items-center text-lg font-semibold">
             Agent Hub
           </Link>
+          <nav aria-label="Main" className="flex flex-1 flex-wrap px-2 text-sm">
+            {[
+              ["/", "Projects"],
+              ["/personas", "Personas"],
+              ["/settings", "Settings"],
+            ].map(([to, label]) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === "/"}
+                className={({ isActive }) => `flex min-h-11 items-center rounded px-2 hover:bg-slate-800 ${isActive ? "text-sky-400" : "text-slate-300"}`}
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
           <button onClick={logout} className="min-h-11 rounded px-3 text-sm text-slate-300 hover:bg-slate-800">
             Log out
           </button>

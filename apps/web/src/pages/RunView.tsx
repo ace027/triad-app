@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import type { AgentRun, RunEvent } from "@agenthub/shared";
+import type { AgentRun, Persona, RunEvent } from "@agenthub/shared";
 import { api, ApiError } from "../api.ts";
 import { openRunStream } from "../ws.ts";
 import { LogStream } from "../components/LogStream.tsx";
+import { RunDiff } from "../components/RunDiff.tsx";
 import { RunStatusBadge } from "../components/RunStatusBadge.tsx";
 
 export function RunView() {
@@ -13,6 +14,8 @@ export function RunView() {
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
+  const [personaName, setPersonaName] = useState("");
+  const [queuePosition, setQueuePosition] = useState<number | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -51,6 +54,26 @@ export function RunView() {
     if (status && status !== "queued" && status !== "running") setError("");
   }, [status]);
 
+  const personaId = run?.personaId;
+  useEffect(() => {
+    if (!personaId) return setPersonaName("");
+    api<Persona>(`/api/personas/${personaId}`)
+      .then((p) => setPersonaName(p.name))
+      .catch(() => setPersonaName(""));
+  }, [personaId]);
+
+  // Queue position is not on the status stream; poll while queued.
+  useEffect(() => {
+    if (!id || status !== "queued") return setQueuePosition(null);
+    const load = () =>
+      api<{ queuePosition?: number | null }>(`/api/runs/${id}`)
+        .then((r) => setQueuePosition(r.queuePosition ?? null))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 3000);
+    return () => clearInterval(t);
+  }, [id, status]);
+
   async function cancel() {
     if (!window.confirm("Cancel this run? The agent process will be stopped.")) return;
     setError("");
@@ -86,7 +109,11 @@ export function RunView() {
             <span role="status">
               <RunStatusBadge status={run.status} />
             </span>
-            <span className="truncate text-sm text-slate-400">{run.model}</span>
+            <span className="truncate text-sm text-slate-400">
+              {personaName && `${personaName} · `}
+              {run.model}
+              {run.branch && ` · ${run.branch}`}
+            </span>
           </div>
           {active && (
             <button
@@ -105,6 +132,7 @@ export function RunView() {
         </p>
         {run.sessionId && <p className="break-all text-xs text-slate-400">session {run.sessionId}</p>}
         <div aria-live="polite">
+          {run.status === "queued" && <p className="text-sm text-slate-300">Queued{queuePosition != null && ` (position ${queuePosition})`}</p>}
           {reconnecting && active && <p className="text-sm text-amber-300">Connection lost, retrying…</p>}
         </div>
         {error && (
@@ -114,6 +142,7 @@ export function RunView() {
         )}
       </header>
       <LogStream events={events} />
+      {!active && run.branch && <RunDiff runId={run.id} />}
     </>
   );
 }

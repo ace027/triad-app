@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import type { AgentRun } from "@agenthub/shared";
+import type { AgentRun, Persona } from "@agenthub/shared";
 import { api } from "../api.ts";
 import { RunStatusBadge } from "./RunStatusBadge.tsx";
 import { relativeTime } from "./ProjectCard.tsx";
@@ -8,6 +8,13 @@ import { relativeTime } from "./ProjectCard.tsx";
 export function RunList({ projectId }: { projectId: string }) {
   const [runs, setRuns] = useState<AgentRun[] | null>(null);
   const [error, setError] = useState("");
+  const [personas, setPersonas] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    api<Persona[]>("/api/personas")
+      .then((l) => setPersonas(Object.fromEntries(l.map((p) => [p.id, p.name]))))
+      .catch(() => {});
+  }, []);
 
   const active = runs?.some((r) => r.status === "queued" || r.status === "running") ?? false;
 
@@ -44,7 +51,10 @@ export function RunList({ projectId }: { projectId: string }) {
                 <span className="text-xs text-slate-400">{relativeTime(r.createdAt)}</span>
               </div>
               <p className="mt-2 line-clamp-1 break-words text-sm">{r.task}</p>
-              <p className="text-xs text-slate-400">{r.model}</p>
+              <p className="break-all text-xs text-slate-400">
+                {personas[r.personaId ?? ""] ?? "No persona"} · {r.model}
+                {r.branch && ` · ${r.branch}`}
+              </p>
             </Link>
           </li>
         ))}

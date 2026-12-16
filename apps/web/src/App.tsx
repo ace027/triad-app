@@ -5,6 +5,8 @@ import { Layout } from "./components/Layout.tsx";
 import { Login } from "./pages/Login.tsx";
 import { Dashboard } from "./pages/Dashboard.tsx";
 import { ProjectDetail } from "./pages/ProjectDetail.tsx";
+import { Personas } from "./pages/Personas.tsx";
+import { Settings } from "./pages/Settings.tsx";
 import { RunView } from "./pages/RunView.tsx";
 
 export function App() {
@@ -31,6 +33,8 @@ export function App() {
       <Route element={authed ? <Layout onLogout={() => setAuthed(false)} /> : <Navigate to="/login" replace />}>
         <Route index element={<Dashboard />} />
         <Route path="projects/:id" element={<ProjectDetail />} />
+        <Route path="personas" element={<Personas />} />
+        <Route path="settings" element={<Settings />} />
         <Route path="runs/:id" element={<RunView />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
