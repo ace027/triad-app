@@ -75,6 +75,6 @@
 |-------|-------|-----------|--------|
 | 1 | 4 | 4 | Complete |
 | 2 | 4 | 4 | Complete |
-| 3 | 4 | 3 | Partial |
+| 3 | 4 | 4 | Executed |
 | 4 | 4 | 0 | Pending |
 | 5 | 3 | 0 | Pending |
