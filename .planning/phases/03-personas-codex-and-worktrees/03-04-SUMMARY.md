@@ -1,7 +1,7 @@
 # Plan 03-04 Summary: Personas, Settings and project run UI
 
 ## Result
-**Status**: Partial
+**Status**: Complete
 **Wave**: 2
 **Agent**: engineering-frontend-developer
 **Completed**: 2026-12-16
@@ -10,7 +10,7 @@
 
 | Candidate | Semantic | Heuristic | Memory | Total | Source |
 |-----------|----------|-----------|--------|-------|--------|
-| engineering-frontend-developer | — | 7 | 4.13 | 11.129999999999999 | mandatory |
+| engineering-frontend-developer | — | 7 | 3.8 | 10.8 | mandatory |
 | engineering-senior-developer | — | 11 | 5 | 16 | heuristic |
 | testing-qa-verification-specialist | — | 10 | 5 | 15 | heuristic |
 
@@ -25,15 +25,7 @@
 - [x] Task 3: Persona-aware runs, queue and diff (done)
 
 ## Files Modified
-- `apps/web/src/App.tsx`
-- `apps/web/src/components/Layout.tsx`
-- `apps/web/src/components/PersonaForm.tsx`
-- `apps/web/src/components/RunDiff.tsx`
-- `apps/web/src/components/RunList.tsx`
-- `apps/web/src/components/StartRunForm.tsx`
-- `apps/web/src/pages/Personas.tsx`
-- `apps/web/src/pages/RunView.tsx`
-- `apps/web/src/pages/Settings.tsx`
+(none)
 
 ## Verification Results
 2/2 verification commands passed (run by Triad after the agent finished).
@@ -45,9 +37,8 @@
 | `pnpm --filter @agenthub/web build` | 0 | PASS |
 
 ## Key Decisions
-- StartRunForm sends `{task, personaId, model?}` as a plain object, not the shared `StartRunInput` type, which 03-03 owns and which still lacks `personaId`.
-- RunView polls `GET /api/runs/:id` every 3s while the run is queued, because the status stream doesn't carry `queuePosition`.
-- RunList and RunView look up persona names through `/api/personas`.
+- RunView polls GET /api/runs/:id for `queuePosition`, because the status stream does not carry it.
+- A persona delete 409 whose body error is `persona_in_use` shows "Persona has active runs". Any other 409 shows "Name already used".
 
 ## Issues Encountered
 (none)
@@ -56,10 +47,10 @@
 (none)
 
 ## Handoff Context
-- **Key outputs**: apps/web/src/App.tsx; apps/web/src/components/Layout.tsx; apps/web/src/components/PersonaForm.tsx; apps/web/src/components/RunDiff.tsx; apps/web/src/components/RunList.tsx; apps/web/src/components/StartRunForm.tsx; apps/web/src/pages/Personas.tsx; apps/web/src/pages/RunView.tsx; apps/web/src/pages/Settings.tsx
-- **Decisions made**: StartRunForm sends `{task, personaId, model?}` as a plain object, not the shared `StartRunInput` type, which 03-03 owns and which still lacks `personaId`.; RunView polls `GET /api/runs/:id` every 3s while the run is queued, because the status stream doesn't carry `queuePosition`.; RunList and RunView look up persona names through `/api/personas`.
+- **Key outputs**: (none)
+- **Decisions made**: RunView polls GET /api/runs/:id for `queuePosition`, because the status stream does not carry it.; A persona delete 409 whose body error is `persona_in_use` shows "Persona has active runs". Any other 409 shows "Name already used".
 - **Open questions**: (none)
-- **Conventions established**: Once 03-03 changes `StartRunInput`, the web form already sends the shape the plan describes (`personaId` plus optional `model`).; RunView reads `queuePosition` from the GET /api/runs/:id response and treats a 404 from the diff endpoint as "no section".
+- **Conventions established**: (none)
 
 ## Requirements Covered
 - REQ-08
@@ -67,4 +58,4 @@
 - REQ-16
 
 ## Token Usage
-8 requests, 320937 input tokens (277967 cached), 10881 output tokens, $0.2718
+4 requests, 142004 input tokens (106538 cached), 1877 output tokens, $0.1287
