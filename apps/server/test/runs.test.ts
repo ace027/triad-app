@@ -1,5 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AgentRun, RunEvent, StreamMessage } from "@agenthub/shared";
 import { afterEach, describe, expect, it } from "vitest";
@@ -131,6 +133,16 @@ describe("run engine", () => {
     const end = await done(run.id);
     expect(end.status).toBe("failed");
     expect((await events(run.id)).some((e) => e.type === "stderr" && /ENOENT/.test((e.payload as any).text))).toBe(true);
+  });
+
+  it("unwritable runs dir fails the run without crashing", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "agenthub-"));
+    writeFileSync(join(dir, "runs"), "not a dir");
+    const { start, done } = await setup({ DATA_DIR: dir });
+    const { run } = await start("ok");
+    const end = await done(run.id);
+    expect(end.status).toBe("failed");
+    expect(end.summary).toMatch(/internal error/);
   });
 
   it("child env excludes secrets", async () => {

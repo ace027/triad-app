@@ -131,7 +131,9 @@ export class RunManager {
 
     const live: Live = { seq: 0, child: null, stop: null, killTimer: null, done: Promise.resolve() };
     this.live.set(id, live);
-    live.done = this.execute(id, adapter, project.repoPath, parsed.data, live).finally(() => {
+    live.done = this.execute(id, adapter, project.repoPath, parsed.data, live)
+      .catch((e) => this.deps.log.error(e))
+      .finally(() => {
       if (live.killTimer) clearTimeout(live.killTimer);
       this.live.delete(id);
     });
@@ -189,7 +191,28 @@ export class RunManager {
     this.publish(runId, { kind: "status", run: this.get(runId)! });
   }
 
+  /** Never rejects: any failure kills the child's group and fails the run. */
   private async execute(
+    id: string,
+    adapter: BackendAdapter,
+    cwd: string,
+    input: { task: string; model: string },
+    live: Live,
+  ) {
+    try {
+      await this.executeInner(id, adapter, cwd, input, live);
+    } catch (e) {
+      this.deps.log.error(e);
+      try {
+        if (live.child?.pid) killGroup(live.child.pid, "SIGKILL");
+        this.transition(id, "failed", { summary: `internal error: ${(e as Error).message}` });
+      } catch (e2) {
+        this.deps.log.error(e2);
+      }
+    }
+  }
+
+  private async executeInner(
     id: string,
     adapter: BackendAdapter,
     cwd: string,
@@ -200,6 +223,7 @@ export class RunManager {
     const runsDir = join(config.DATA_DIR, "runs");
     mkdirSync(runsDir, { recursive: true });
     const jsonl: WriteStream = createWriteStream(join(runsDir, `${id}.jsonl`), { flags: "a" });
+    jsonl.on("error", (e) => this.deps.log.error(e));
     const env: Record<string, string> = { NO_COLOR: "1" };
     for (const k of ENV_ALLOWLIST) if (process.env[k] !== undefined) env[k] = process.env[k]!;
 
@@ -224,20 +248,31 @@ export class RunManager {
     const exit = new Promise<{ code: number | null }>((resolve) => {
       child.on("error", (e) => {
         spawnFailed = true;
-        this.emit(id, live, "stderr", { text: `failed to start ${adapter.id} CLI: ${e.message}` });
+        guard(() => this.emit(id, live, "stderr", { text: `failed to start ${adapter.id} CLI: ${e.message}` }));
       });
       child.on("close", (code) => resolve({ code }));
     });
 
-    createInterface({ input: child.stdout! }).on("line", (line) => {
-      jsonl.write(line + "\n");
-      for (const ev of adapter.parseLine(line)) {
-        if (ev.sessionId) sessionId = ev.sessionId;
-        if (ev.final) final = ev.final;
-        this.emit(id, live, ev.type, ev.payload);
+    const guard = (fn: () => void) => {
+      try {
+        fn();
+      } catch (e) {
+        this.deps.log.error(e);
       }
-    });
-    createInterface({ input: child.stderr! }).on("line", (line) => this.emit(id, live, "stderr", { text: line }));
+    };
+    createInterface({ input: child.stdout! }).on("line", (line) =>
+      guard(() => {
+        jsonl.write(line + "\n");
+        for (const ev of adapter.parseLine(line)) {
+          if (ev.sessionId) sessionId = ev.sessionId;
+          if (ev.final) final = ev.final;
+          this.emit(id, live, ev.type, ev.payload);
+        }
+      }),
+    );
+    createInterface({ input: child.stderr! }).on("line", (line) =>
+      guard(() => this.emit(id, live, "stderr", { text: line })),
+    );
 
     const { code } = await exit;
     await finished(jsonl);

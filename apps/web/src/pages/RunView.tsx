@@ -12,6 +12,7 @@ export function RunView() {
   const [events, setEvents] = useState<RunEvent[]>([]);
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [streamEnded, setStreamEnded] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -19,6 +20,7 @@ export function RunView() {
     let live = true;
     setRun(null);
     setEvents([]);
+    setStreamEnded(false);
     api<AgentRun>(`/api/runs/${id}`)
       .then((r) => {
         if (!live) return;
@@ -34,7 +36,7 @@ export function RunView() {
               return prev.some((e) => e.seq === m.event.seq) ? prev : [...prev, m.event].sort((a, b) => a.seq - b.seq);
             });
           },
-          () => {},
+          () => live && setStreamEnded(true),
         );
       })
       .catch((e) => live && setError(e instanceof ApiError && e.status === 404 ? "Run not found" : "Could not load run"));
@@ -74,7 +76,9 @@ export function RunView() {
       <header className="mb-4 space-y-2 border-b border-slate-800 pb-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <RunStatusBadge status={run.status} />
+            <span role="status">
+              <RunStatusBadge status={run.status} />
+            </span>
             <span className="truncate text-sm text-slate-400">{run.model}</span>
           </div>
           {active && (
@@ -92,7 +96,10 @@ export function RunView() {
           {run.startedAt && `Started ${new Date(run.startedAt).toLocaleString()}`}
           {run.endedAt && ` · Ended ${new Date(run.endedAt).toLocaleString()}`}
         </p>
-        {run.sessionId && <p className="break-all text-xs text-slate-500">session {run.sessionId}</p>}
+        {run.sessionId && <p className="break-all text-xs text-slate-400">session {run.sessionId}</p>}
+        <div aria-live="polite">
+          {streamEnded && active && <p className="text-sm text-amber-300">Live updates stopped. Reload the page to retry.</p>}
+        </div>
         {error && (
           <p role="alert" className="text-sm text-red-400">
             {error}

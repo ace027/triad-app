@@ -4,7 +4,7 @@ import type { RunEvent } from "@agenthub/shared";
 type P = Record<string, unknown>;
 const pl = (e: RunEvent): P => (e.payload && typeof e.payload === "object" ? (e.payload as P) : {});
 const str = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v, null, 2) ?? "");
-const dim = "text-xs text-slate-500 break-words";
+const dim = "text-xs text-slate-400 break-words";
 const mono = "whitespace-pre-wrap break-words font-mono text-xs";
 
 function Row({ e }: { e: RunEvent }) {
@@ -68,7 +68,7 @@ export function LogStream({ events }: { events: RunEvent[] }) {
   if (events.length === 0) return <p className="text-slate-400">Waiting for output…</p>;
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div role="log" aria-live="polite" aria-relevant="additions" className="min-w-0 space-y-2">
       {events.map((e) => (
         <Row key={e.seq} e={e} />
       ))}
