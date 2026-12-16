@@ -21,7 +21,7 @@ export function Personas() {
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Personas</h1>
-        <button onClick={() => setEditing("new")} className="min-h-11 rounded bg-sky-600 px-4 font-medium hover:bg-sky-500">
+        <button disabled={editing !== null} onClick={() => setEditing("new")} className="min-h-11 rounded bg-sky-600 px-4 font-medium hover:bg-sky-500 disabled:opacity-60">
           New persona
         </button>
       </div>

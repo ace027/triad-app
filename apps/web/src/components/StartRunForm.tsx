@@ -164,7 +164,7 @@ export function StartRunForm({ projectId }: { projectId: string }) {
             Model override (optional)
           </span>
           <input
-            maxLength={200}
+            maxLength={100}
             {...a("model")}
             value={model}
             placeholder={persona?.model ?? ""}

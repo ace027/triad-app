@@ -1,7 +1,7 @@
 import type { BackendAdapter, ParsedEvent } from "@agenthub/shared";
 import type { Config } from "../config.ts";
 
-const trunc = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
+import { SUMMARY_LIMIT, TOOL_OUTPUT_LIMIT, trunc } from "./util.ts";
 
 export function createCodexAdapter(config: Pick<Config, "CODEX_BIN" | "CODEX_SANDBOX">): BackendAdapter {
   return {
@@ -10,7 +10,7 @@ export function createCodexAdapter(config: Pick<Config, "CODEX_BIN" | "CODEX_SAN
       const prompt = rolePrompt ? `${rolePrompt}\n\n---\n\n${task}` : task;
       return {
         bin: config.CODEX_BIN,
-        args: ["exec", "--json", "--model", model, "--sandbox", options.sandbox ?? config.CODEX_SANDBOX, "--cd", cwd, prompt],
+        args: ["exec", "--json", "--model", model, "--sandbox", options.sandbox ?? config.CODEX_SANDBOX, "--cd", cwd, "--", prompt],
       };
     },
     parseLine(line) {
@@ -44,7 +44,7 @@ export function createCodexAdapter(config: Pick<Config, "CODEX_BIN" | "CODEX_SAN
           return [{
             type: "result",
             payload: { isError: true, error: message },
-            final: { isError: true, summary: trunc(message, 2000) },
+            final: { isError: true, summary: trunc(message, SUMMARY_LIMIT) },
           }];
         }
         case "error":
@@ -68,7 +68,7 @@ function parseItem(item: any): ParsedEvent[] {
         { type: "tool_use", payload: { id: item.id, name: "shell", input: { command: item.command } } },
         {
           type: "tool_result",
-          payload: { toolUseId: item.id, content: trunc(String(item.aggregated_output ?? ""), 4000), isError: item.exit_code !== 0 },
+          payload: { toolUseId: item.id, content: trunc(String(item.aggregated_output ?? ""), TOOL_OUTPUT_LIMIT), isError: item.exit_code !== 0 },
         },
       ];
     case "file_change":
@@ -80,7 +80,7 @@ function parseItem(item: any): ParsedEvent[] {
           type: "tool_result",
           payload: {
             toolUseId: item.id,
-            content: trunc(JSON.stringify(item.result ?? item.error ?? ""), 4000),
+            content: trunc(JSON.stringify(item.result ?? item.error ?? ""), TOOL_OUTPUT_LIMIT),
             isError: item.status === "failed" || item.error != null,
           },
         },

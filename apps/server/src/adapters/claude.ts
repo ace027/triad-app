@@ -1,10 +1,10 @@
 import type { BackendAdapter, ParsedEvent } from "@agenthub/shared";
 import type { Config } from "../config.ts";
 
-const trunc = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
+import { SUMMARY_LIMIT, TOOL_OUTPUT_LIMIT, trunc } from "./util.ts";
 
 function toolResultText(content: unknown): string {
-  if (typeof content === "string") return trunc(content, 4000);
+  if (typeof content === "string") return trunc(content, TOOL_OUTPUT_LIMIT);
   if (Array.isArray(content)) {
     return trunc(
       content
@@ -14,7 +14,7 @@ function toolResultText(content: unknown): string {
         })
         .filter(Boolean)
         .join("\n"),
-      4000,
+      TOOL_OUTPUT_LIMIT,
     );
   }
   return "";
@@ -88,7 +88,7 @@ export function createClaudeAdapter(config: Pick<Config, "CLAUDE_BIN" | "CLAUDE_
             sessionId: msg.session_id,
             final: {
               isError: msg.is_error === true || msg.subtype !== "success",
-              summary: typeof msg.result === "string" ? trunc(msg.result, 2000) : null,
+              summary: typeof msg.result === "string" ? trunc(msg.result, SUMMARY_LIMIT) : null,
             },
           });
           break;

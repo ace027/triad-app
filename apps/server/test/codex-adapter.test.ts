@@ -13,12 +13,14 @@ describe("codex adapter", () => {
   it("builds exact args", () => {
     expect(adapter.buildCommand({ task: "t", model: "m", cwd: "/x", options: {} })).toEqual({
       bin: "codex",
-      args: ["exec", "--json", "--model", "m", "--sandbox", "workspace-write", "--cd", "/x", "t"],
+      args: ["exec", "--json", "--model", "m", "--sandbox", "workspace-write", "--cd", "/x", "--", "t"],
     });
     const c = adapter.buildCommand({ task: "t", model: "m", cwd: "/x", rolePrompt: "role", allowedTools: ["Read"], options: { sandbox: "read-only" } });
     expect(c.args).toContain("read-only");
     expect(c.args.at(-1)).toBe("role\n\n---\n\nt");
     expect(c.args).not.toContain("Read");
+    const dash = adapter.buildCommand({ task: "--help", model: "m", cwd: "/x", options: {} });
+    expect(dash.args.slice(-2)).toEqual(["--", "--help"]);
   });
 
   it("maps fixture lines", () => {

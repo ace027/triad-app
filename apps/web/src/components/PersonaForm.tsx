@@ -4,6 +4,8 @@ import { api, ApiError } from "../api.ts";
 
 const field =
   "min-h-11 w-full rounded border border-slate-700 bg-slate-900 px-3";
+const fieldArea =
+  "w-full rounded border border-slate-700 bg-slate-900 px-3 py-2";
 
 type Issue = { path: (string | number)[]; message: string };
 
@@ -122,6 +124,7 @@ export function PersonaForm({
           <span className="mb-1 block text-sm text-slate-300">Name</span>
           <input
             required
+            autoFocus
             maxLength={60}
             {...a("name")}
             value={name}
@@ -143,6 +146,8 @@ export function PersonaForm({
             <option value="codex">codex</option>
           </select>
         </label>
+      </div>
+      <div>
         <label className="block">
           <span className="mb-1 block text-sm text-slate-300">Model</span>
           <input
@@ -168,7 +173,7 @@ export function PersonaForm({
             maxLength={20000}
             value={rolePrompt}
             onChange={(e) => setRolePrompt(e.target.value)}
-            className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-2"
+            className={fieldArea}
           />
         </label>
         {err("rolePrompt")}

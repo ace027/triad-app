@@ -15,8 +15,7 @@ export async function settingsRoutes(app: FastifyInstance) {
       claudeBin: app.config.CLAUDE_BIN,
       codexBin: app.config.CODEX_BIN,
       claudePermissionMode: app.config.CLAUDE_PERMISSION_MODE,
-      // shortcut: CODEX_SANDBOX is not in Config yet (config.ts is outside this plan); read env directly.
-      codexSandbox: process.env.CODEX_SANDBOX ?? "workspace-write",
+      codexSandbox: app.config.CODEX_SANDBOX,
     },
   });
 
