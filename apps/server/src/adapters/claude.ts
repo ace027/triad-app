@@ -8,7 +8,10 @@ function toolResultText(content: unknown): string {
   if (Array.isArray(content)) {
     return trunc(
       content
-        .map((c) => (c && typeof c === "object" && typeof (c as any).text === "string" ? (c as any).text : ""))
+        .map((c) => {
+          const text = c && typeof c === "object" ? (c as { text?: unknown }).text : undefined;
+          return typeof text === "string" ? text : "";
+        })
         .filter(Boolean)
         .join("\n"),
       4000,
