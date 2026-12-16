@@ -2,7 +2,7 @@
 
 ## Phases
 
-- [ ] Phase 1: Foundation (3 plans)
+- [x] Phase 1: Foundation (3 plans)
 - [ ] Phase 2: Run Engine (3 plans)
 - [ ] Phase 3: Personas, Codex and Worktrees (3 plans)
 - [ ] Phase 4: Orchestrator (4 plans)
@@ -73,7 +73,7 @@
 
 | Phase | Plans | Completed | Status |
 |-------|-------|-----------|--------|
-| 1 | 4 | 4 | Executed |
+| 1 | 4 | 4 | Complete |
 | 2 | 3 | 0 | Pending |
 | 3 | 3 | 0 | Pending |
 | 4 | 4 | 0 | Pending |
