@@ -1,13 +1,13 @@
 # Project State
 
 ## Current Position
-- **Phase**: 2 of 5 (planned)
-- **Status**: Phase 2 planned -- 4 plans across 2 waves
-- **Last Activity**: Phase 2 planning (2026-12-16)
+- **Phase**: 2 of 5 (executing)
+- **Status**: Phase 2 executing — Plan 02-01 complete
+- **Last Activity**: Plan 02-01 execution (2026-12-16)
 
 ## Progress
 ```
-[####................] 23% — 4/17 plans complete
+[#####...............] 27% — 5/18 plans complete
 ```
 
 ## Recent Decisions
@@ -32,3 +32,7 @@ Run `/triad:build` to execute Phase 2: Run Engine
 - Plan 01-02 (Wave 2): Projects API with git and GitHub remote — Complete
 - Plan 01-04 (Wave 3): Docker image, compose and Twingate — Complete
 - Plan 01-04 (Wave 3): Docker image, compose and Twingate — Complete
+
+## Phase 2 Results
+(build started 2026-12-16)
+- Plan 02-01 (Wave 1): Run model, adapter interface and claude adapter — Complete
