@@ -42,6 +42,21 @@ export class ApprovalService {
     const stuck = this.d.db.select().from(approvals).where(and(eq(approvals.status, "approved"), isNull(approvals.result))).all();
     for (const row of stuck) {
       let merged = false;
+      if (row.kind === "create_project") {
+        const p = JSON.parse(row.payload) as CreateProjectPayload;
+        const project = this.d.db.select().from(projects).where(eq(projects.name, p.name)).get();
+        if (project) {
+          this.finish(row.id, "executed", { projectId: project.id, slug: project.slug, githubUrl: project.githubUrl, firstTasks: p.firstTasks, recovered: true });
+          continue;
+        }
+      } else if ((row.kind as ApprovalKind) === "write_spec") {
+        const p = JSON.parse(row.payload) as WriteSpecPayload;
+        const project = this.d.db.select().from(projects).where(eq(projects.id, p.projectId)).get();
+        if (project?.spec === p.markdown) {
+          this.finish(row.id, "executed", { projectId: p.projectId, committed: true, recovered: true });
+          continue;
+        }
+      }
       if (row.kind === "merge_result") {
         const p = JSON.parse(row.payload) as { projectId: string; base: string; headSha: string };
         const project = this.d.db.select().from(projects).where(eq(projects.id, p.projectId)).get();

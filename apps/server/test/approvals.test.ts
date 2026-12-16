@@ -90,6 +90,20 @@ describe("approvals", () => {
     expect([b.status, b.result]).toEqual(["executed", { recovered: true }]);
   });
 
+  it("recover marks write_spec and create_project executed when the work already happened", async () => {
+    const { app, project } = await setup();
+    const spec = app.approvals.createSpecRequest({ projectId: project.id, markdown: "# Spec" }, null);
+    const create = app.approvals.createProjectRequest({ name: "Recovered Thing" }, null);
+    app.db.update(projects).set({ spec: "# Spec" }).where(eq(projects.id, project.id)).run();
+    app.db.insert(projects).values({ id: "recovered-id", name: "Recovered Thing", slug: "recovered-thing", repoPath: project.repoPath + "-r", createdAt: "2026-01-01", updatedAt: "2026-01-01" }).run();
+    for (const a of [spec, create]) app.db.update(approvals).set({ status: "approved" }).where(eq(approvals.id, a.id)).run();
+
+    await app.approvals.recover();
+    expect(app.approvals.get(spec.id)!.status).toBe("executed");
+    const c = app.approvals.get(create.id)!;
+    expect([c.status, (c.result as { projectId: string }).projectId]).toEqual(["executed", "recovered-id"]);
+  });
+
   it("reject leaves main unchanged", async () => {
     const { project, mergeRequest, decide, readyRun } = await setup();
     const run = await readyRun("a.txt");

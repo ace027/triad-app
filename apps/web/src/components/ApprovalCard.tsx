@@ -18,7 +18,7 @@ const BADGE: Record<Approval["status"], string> = {
 };
 
 const FAILURES: Record<string, string> = {
-  github_failed: "GitHub repo creation failed; nothing was created",
+  github_error: "GitHub repo creation failed; nothing was created",
   dirty_tree: "The project folder has uncommitted changes",
   base_changed: "The project is not on its main branch",
 };
