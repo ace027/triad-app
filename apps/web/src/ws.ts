@@ -2,12 +2,12 @@ import { TERMINAL_STATUSES, type StreamMessage } from "@agenthub/shared";
 
 /**
  * Streams a run over WebSocket. Reconnects with exponential backoff (1s..15s) and since=lastSeq
- * until a terminal status is seen (or the run is unknown); then calls onClose once.
+ * until a terminal status is seen (or the run is unknown). onState(false) fires on each drop, onState(true) on open.
  */
 export function openRunStream(
   runId: string,
   onMessage: (m: StreamMessage) => void,
-  onClose: () => void,
+  onState: (connected: boolean) => void,
 ): { close(): void } {
   let lastSeq = 0;
   let terminal = false;
@@ -16,17 +16,12 @@ export function openRunStream(
   let ws: WebSocket | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function finish() {
-    if (stopped) return;
-    stopped = true;
-    onClose();
-  }
-
   function connect() {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/api/runs/${runId}/stream?since=${lastSeq}`);
     ws.onopen = () => {
       delay = 1000;
+      onState(true);
     };
     ws.onmessage = (ev) => {
       let m: StreamMessage;
@@ -41,7 +36,8 @@ export function openRunStream(
     };
     ws.onclose = (ev) => {
       if (stopped) return;
-      if (terminal || ev.code === 4404) return finish();
+      if (terminal || ev.code === 4404) return;
+      onState(false);
       timer = setTimeout(connect, delay);
       delay = Math.min(delay * 2, 15000);
     };

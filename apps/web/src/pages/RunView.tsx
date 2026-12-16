@@ -12,7 +12,7 @@ export function RunView() {
   const [events, setEvents] = useState<RunEvent[]>([]);
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState(false);
-  const [streamEnded, setStreamEnded] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -20,7 +20,7 @@ export function RunView() {
     let live = true;
     setRun(null);
     setEvents([]);
-    setStreamEnded(false);
+    setReconnecting(false);
     api<AgentRun>(`/api/runs/${id}`)
       .then((r) => {
         if (!live) return;
@@ -36,7 +36,7 @@ export function RunView() {
               return prev.some((e) => e.seq === m.event.seq) ? prev : [...prev, m.event].sort((a, b) => a.seq - b.seq);
             });
           },
-          () => live && setStreamEnded(true),
+          (connected) => live && setReconnecting(!connected),
         );
       })
       .catch((e) => live && setError(e instanceof ApiError && e.status === 404 ? "Run not found" : "Could not load run"));
@@ -98,7 +98,7 @@ export function RunView() {
         </p>
         {run.sessionId && <p className="break-all text-xs text-slate-400">session {run.sessionId}</p>}
         <div aria-live="polite">
-          {streamEnded && active && <p className="text-sm text-amber-300">Live updates stopped. Reload the page to retry.</p>}
+          {reconnecting && active && <p className="text-sm text-amber-300">Connection lost, retrying…</p>}
         </div>
         {error && (
           <p role="alert" className="text-sm text-red-400">
