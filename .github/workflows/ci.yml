@@ -9,7 +9,18 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout always inits a SHA-1 repo; this repository uses SHA-256 object IDs.
+      - name: Checkout (SHA-256)
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/$REPO"
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" fetch --depth=1 origin "$SHA"
+          git checkout --detach FETCH_HEAD
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
