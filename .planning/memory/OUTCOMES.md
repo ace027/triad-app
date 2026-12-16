@@ -43,3 +43,5 @@ Managed by memory-manager skill. Do not edit manually unless pruning old records
 | O-034 | 2026-12-16 | claude/great-volta-f6g86q | 4 | 04-00 | design-ui-designer | quality-review | success | 4 | review, design | Phase 4 review PASSED in 2 cycle(s), 5 finding(s) |
 | O-035 | 2026-12-16 | claude/great-volta-f6g86q | 4 | 04-00 | engineering-backend-architect | quality-review | success | 4 | review, engineering | Phase 4 review PASSED in 2 cycle(s), 5 finding(s) |
 | O-036 | 2026-12-16 | claude/great-volta-f6g86q | 4 | 04-00 | design-ux-researcher | quality-review | success | 5 | review, design | Phase 4 review PASSED in 2 cycle(s), 5 finding(s) |
+| O-037 | 2026-12-16 | claude/great-volta-f6g86q | 5 | 05-01 | engineering-security-engineer | implementation | failed | 5 | new-project-from-chat, engineering | Security hardening carried from Phase 4: Partial |
+| O-038 | 2026-12-16 | claude/great-volta-f6g86q | 5 | 05-01 | engineering-security-engineer | implementation | success | 2 | new-project-from-chat, engineering | Security hardening carried from Phase 4: Complete |
