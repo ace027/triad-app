@@ -21,3 +21,4 @@ Managed by memory-manager skill. Do not edit manually unless pruning old records
 | O-012 | 2026-12-16 | claude/great-volta-f6g86q | 2 | 02-02 | engineering-backend-architect | implementation | success | 2 | run-engine, engineering | RunManager, run API and WebSocket stream: Complete |
 | O-013 | 2026-12-16 | claude/great-volta-f6g86q | 2 | 02-03 | engineering-frontend-developer | implementation | failed | 5 | run-engine, engineering | Run UI: start, live log, cancel: Partial |
 | O-014 | 2026-12-16 | claude/great-volta-f6g86q | 2 | 02-04 | engineering-infrastructure-devops | implementation | success | 2 | run-engine, engineering | Restore CLI login mounts in Docker: Complete |
+| O-015 | 2026-12-16 | claude/great-volta-f6g86q | 2 | 02-03 | engineering-frontend-developer | implementation | success | 2 | run-engine, engineering | Run UI: start, live log, cancel: Complete |
