@@ -18,7 +18,7 @@ import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/client.ts";
 import { agentRuns, projects, runEvents } from "../db/schema.ts";
-import { getPersona } from "../personas/service.ts";
+import { getPersona, listPersonas } from "../personas/service.ts";
 import { getSettings } from "../settings/service.ts";
 import { commitIfChanged, createWorktree } from "./worktree.ts";
 
@@ -56,6 +56,7 @@ export class RunManager {
   private subs = new Map<string, Set<(m: StreamMessage) => void>>();
   /** Runs launching or running (runId -> personaId); these count toward the caps. */
   private active = new Map<string, string>();
+  private statusFns = new Set<(run: AgentRun) => void>();
   private pumping = false;
   private closing = false;
 
@@ -111,13 +112,21 @@ export class RunManager {
     };
   }
 
-  start(projectId: string, rawInput: unknown): AgentRun {
+  /** Fires after every persisted status transition; a listener error never breaks a run. */
+  onStatus(fn: (run: AgentRun) => void): () => void {
+    this.statusFns.add(fn);
+    return () => this.statusFns.delete(fn);
+  }
+
+  start(projectId: string, rawInput: unknown, opts: { originChatId?: string } = {}): AgentRun {
     const parsed = StartRunInput.safeParse(rawInput);
     if (!parsed.success) throw new RunError(400, "invalid", parsed.error.issues);
     const { db } = this.deps;
     const project = db.select().from(projects).where(eq(projects.id, projectId)).get();
     if (!project) throw new RunError(404, "not_found");
-    const persona = getPersona(db, parsed.data.personaId);
+    const wanted = parsed.data.personaId.toLowerCase();
+    const persona =
+      getPersona(db, parsed.data.personaId) ?? listPersonas(db).find((p) => p.name.toLowerCase() === wanted);
     if (!persona) throw new RunError(404, "persona_not_found");
     if (persona.isOrchestrator) throw new RunError(400, "orchestrator_persona");
 
@@ -131,6 +140,7 @@ export class RunManager {
         model: parsed.data.model ?? persona.model,
         task: parsed.data.task,
         status: "queued",
+        originChatId: opts.originChatId ?? null,
         createdAt: new Date().toISOString(),
       })
       .run();
@@ -247,7 +257,15 @@ export class RunManager {
     this.deps.db.update(agentRuns).set(set).where(eq(agentRuns.id, runId)).run();
     const live = this.live.get(runId);
     if (live) this.emit(runId, live, "status", { status: next });
-    this.publish(runId, { kind: "status", run: this.get(runId)! });
+    const updated = this.get(runId)!;
+    this.publish(runId, { kind: "status", run: updated });
+    for (const fn of this.statusFns) {
+      try {
+        fn(updated);
+      } catch (e) {
+        this.deps.log.error(e);
+      }
+    }
   }
 
   /** Never rejects: any failure kills the child's group and fails the run. */

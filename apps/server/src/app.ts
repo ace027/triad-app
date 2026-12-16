@@ -11,6 +11,8 @@ import { authPlugin } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { openDb, type Db } from "./db/client.ts";
 import { getAdapter } from "./adapters/index.ts";
+import { TokenStore } from "./mcp/tokens.ts";
+import { mcpPlugin } from "./mcp/server.ts";
 import { personaRoutes } from "./personas/routes.ts";
 import { seedPersonas } from "./personas/seed.ts";
 import { settingsRoutes } from "./settings/routes.ts";
@@ -25,6 +27,7 @@ declare module "fastify" {
     config: Config;
     runs: RunManager;
     approvals: ApprovalService;
+    mcpTokens: TokenStore;
     onCapsChanged: () => void;
   }
 }
@@ -41,6 +44,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   app.decorate("runs", runs);
   app.onCapsChanged = () => app.runs.pump();
   app.decorate("approvals", new ApprovalService({ db, config, projects: createService(db, config), log: app.log }));
+  app.decorate("mcpTokens", new TokenStore());
   runs.reconcile();
   app.addHook("onClose", async () => {
     await runs.shutdown();
@@ -52,6 +56,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   await app.register(authPlugin, { config });
   await app.register(websocket);
 
+  await app.register(mcpPlugin);
   await app.register(projectRoutes);
   await app.register(runRoutes);
   await app.register(approvalRoutes);
